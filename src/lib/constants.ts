@@ -4,7 +4,7 @@ const STATUS_LABELS: Record<string, string> = {
   doing: "进行中",
   done: "已完成",
   waiting_feedback: "等待评价",
-  completed: "已完成",
+  completed: "已确认",
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -13,7 +13,7 @@ const STATUS_COLORS: Record<string, string> = {
   doing: "bg-yellow-100 text-yellow-800",
   done: "bg-green-100 text-green-800",
   waiting_feedback: "bg-pink-100 text-pink-800",
-  completed: "bg-green-100 text-green-800",
+  completed: "bg-emerald-100 text-emerald-800",
 };
 
 const PRIORITY_LABELS: Record<string, string> = {

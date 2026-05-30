@@ -10,6 +10,7 @@ export default function FeedbackPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [acting, setActing] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [feedbackTexts, setFeedbackTexts] = useState<Record<string, string>>({});
 
   const fetchTickets = useCallback(async () => {
     const res = await fetch("/api/tickets");
@@ -23,10 +24,11 @@ export default function FeedbackPage() {
     if (user) fetchTickets();
   }, [user, fetchTickets]);
 
-  async function handleFeedback(ticketId: string, satisfied: boolean, feedback: string) {
+  async function handleFeedback(ticketId: string, satisfied: boolean) {
     setActing(ticketId);
     setErrors((e) => ({ ...e, [ticketId]: "" }));
 
+    const feedback = feedbackTexts[ticketId] || "";
     const newStatus = satisfied ? "completed" : "doing";
     const body: Record<string, unknown> = { status: newStatus, satisfied };
     if (feedback.trim()) {
@@ -79,14 +81,12 @@ export default function FeedbackPage() {
                 ticket={ticket}
                 acting={acting === ticket.id}
                 error={errors[ticket.id]}
-                onSatisfied={() => {
-                  const textarea = document.getElementById(`feedback-${ticket.id}`) as HTMLTextAreaElement;
-                  handleFeedback(ticket.id, true, textarea?.value || "");
-                }}
-                onUnsatisfied={() => {
-                  const textarea = document.getElementById(`feedback-${ticket.id}`) as HTMLTextAreaElement;
-                  handleFeedback(ticket.id, false, textarea?.value || "");
-                }}
+                feedbackText={feedbackTexts[ticket.id] || ""}
+                onFeedbackTextChange={(text) =>
+                  setFeedbackTexts((prev) => ({ ...prev, [ticket.id]: text }))
+                }
+                onSatisfied={() => handleFeedback(ticket.id, true)}
+                onUnsatisfied={() => handleFeedback(ticket.id, false)}
               />
             ))}
           </div>
@@ -100,12 +100,16 @@ function FeedbackCard({
   ticket,
   acting,
   error,
+  feedbackText,
+  onFeedbackTextChange,
   onSatisfied,
   onUnsatisfied,
 }: {
   ticket: Ticket;
   acting: boolean;
   error?: string;
+  feedbackText: string;
+  onFeedbackTextChange: (text: string) => void;
   onSatisfied: () => void;
   onUnsatisfied: () => void;
 }) {
@@ -135,28 +139,31 @@ function FeedbackCard({
       )}
 
       <textarea
-        id={`feedback-${ticket.id}`}
         placeholder="补充说明（选填）..."
+        value={feedbackText}
+        onChange={(e) => onFeedbackTextChange(e.target.value)}
         className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm mb-3 min-h-[60px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
       />
 
       <div className="flex gap-3">
         <button
+          type="button"
           onClick={onSatisfied}
           disabled={acting}
           className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
           </svg>
           已解决
         </button>
         <button
+          type="button"
           onClick={onUnsatisfied}
           disabled={acting}
           className="inline-flex items-center gap-1 rounded-md bg-red-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-red-600 disabled:opacity-50 transition-colors"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
           </svg>
           未解决

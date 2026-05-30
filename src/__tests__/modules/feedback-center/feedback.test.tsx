@@ -24,14 +24,14 @@ beforeEach(() => {
 describe("Module 6 — Feedback Center", () => {
   it("renders page title", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
-    const { default: Page } = await import("@/app/feedback/page");
+    const { default: Page } = await import("@/app/feedback-center/page");
     render(<Page />);
     await waitFor(() => expect(screen.getByText("反馈中心")).toBeInTheDocument());
   });
 
   it("shows empty state when no tickets awaiting feedback", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
-    const { default: Page } = await import("@/app/feedback/page");
+    const { default: Page } = await import("@/app/feedback-center/page");
     render(<Page />);
     await waitFor(() => expect(screen.getByText("暂无待评价工单")).toBeInTheDocument());
   });
@@ -44,7 +44,7 @@ describe("Module 6 — Feedback Center", () => {
       materialCost: 100, laborCost: 50, paymentStatus: "unpaid",
     }];
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
-    const { default: Page } = await import("@/app/feedback/page");
+    const { default: Page } = await import("@/app/feedback-center/page");
     render(<Page />);
     await waitFor(() => {
       expect(screen.getByText("修理完成")).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("Module 6 — Feedback Center", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response)
       .mockResolvedValueOnce({ ok: true, json: async () => ({}), headers: new Headers() } as Response);
 
-    const { default: Page } = await import("@/app/feedback/page");
+    const { default: Page } = await import("@/app/feedback-center/page");
     render(<Page />);
 
     await waitFor(() => expect(screen.getByText("已解决")).toBeInTheDocument());

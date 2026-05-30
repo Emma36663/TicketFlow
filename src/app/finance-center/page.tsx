@@ -23,9 +23,9 @@ export default function FinancePage() {
     if (user) fetchTickets();
   }, [user, fetchTickets]);
 
-  // 只显示已完成的工单
+  // 显示待评价和已确认的工单（维修人员已上报费用）
   const doneTickets = useMemo(
-    () => tickets.filter((t) => t.status === "done"),
+    () => tickets.filter((t) => t.status === "waiting_feedback" || t.status === "completed"),
     [tickets]
   );
 

@@ -38,7 +38,7 @@ describe("Module 4 — Dispatch Center", () => {
 
     const { default: Page } = await import("@/app/dispatcher/page");
     render(<Page />);
-    await waitFor(() => expect(screen.getByText("没有待调度的 ticket")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("没有待调度的工单")).toBeInTheDocument());
   });
 
   it("shows pending tickets with dispatch form", async () => {

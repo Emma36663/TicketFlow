@@ -40,12 +40,11 @@ afterEach(() => {
   }
 });
 
-describe("data (ticket CRUD)", () => {
+describe("ticket-data", () => {
   describe("createTicket", () => {
     it("creates a ticket with submitted status", async () => {
-      const { createTicket } = await import("@/lib/data");
+      const { createTicket } = await import("@/lib/ticket-data");
       const ticket = createTicket(makeDraft({ priority: "high" }));
-
       expect(ticket.status).toBe("submitted");
       expect(ticket.title).toBe("test ticket");
       expect(ticket.priority).toBe("high");
@@ -55,14 +54,14 @@ describe("data (ticket CRUD)", () => {
     });
 
     it("auto-generates unique id for each ticket", async () => {
-      const { createTicket } = await import("@/lib/data");
+      const { createTicket } = await import("@/lib/ticket-data");
       const t1 = createTicket(makeDraft({ title: "a" }));
       const t2 = createTicket(makeDraft({ title: "b" }));
       expect(t1.id).not.toBe(t2.id);
     });
 
     it("sets default costs to 0 and payment to unpaid", async () => {
-      const { createTicket } = await import("@/lib/data");
+      const { createTicket } = await import("@/lib/ticket-data");
       const ticket = createTicket(makeDraft());
       expect(ticket.materialCost).toBe(0);
       expect(ticket.laborCost).toBe(0);
@@ -72,7 +71,7 @@ describe("data (ticket CRUD)", () => {
 
   describe("getTickets", () => {
     it("returns all tickets", async () => {
-      const { createTicket, getTickets } = await import("@/lib/data");
+      const { createTicket, getTickets } = await import("@/lib/ticket-data");
       createTicket(makeDraft({ title: "a" }));
       createTicket(makeDraft({ title: "b" }));
       expect(getTickets()).toHaveLength(2);
@@ -81,22 +80,21 @@ describe("data (ticket CRUD)", () => {
 
   describe("getTicketById", () => {
     it("returns ticket by id", async () => {
-      const { createTicket, getTicketById } = await import("@/lib/data");
+      const { createTicket, getTicketById } = await import("@/lib/ticket-data");
       const created = createTicket(makeDraft({ title: "find me" }));
       expect(getTicketById(created.id)?.title).toBe("find me");
     });
 
     it("returns undefined for non-existent id", async () => {
-      const { getTicketById } = await import("@/lib/data");
+      const { getTicketById } = await import("@/lib/ticket-data");
       expect(getTicketById("nonexistent")).toBeUndefined();
     });
   });
 
   describe("updateTicket", () => {
     it("updates ticket fields and sets updatedAt", async () => {
-      const { createTicket, updateTicket } = await import("@/lib/data");
+      const { createTicket, updateTicket } = await import("@/lib/ticket-data");
       const created = createTicket(makeDraft({ title: "original" }));
-
       const updated = updateTicket(created.id, {
         status: "doing" as const,
         assignee: "worker",
@@ -109,7 +107,7 @@ describe("data (ticket CRUD)", () => {
     });
 
     it("returns undefined for non-existent id", async () => {
-      const { updateTicket } = await import("@/lib/data");
+      const { updateTicket } = await import("@/lib/ticket-data");
       expect(updateTicket("nonexistent", { title: "nope" })).toBeUndefined();
     });
   });

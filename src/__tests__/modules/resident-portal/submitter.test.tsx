@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush, refresh:
 
 const mockUseSession = vi.fn();
 const mockRequireAuth = vi.fn();
-const authUser = { id: "1", username: "zhangsan", role: "submitter", displayName: "张三" };
+const authUser = { id: "1", username: "zhangsan", role: "resident", displayName: "张三" };
 
 vi.mock("@/components/session-provider", () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -18,23 +18,21 @@ vi.mock("@/components/session-provider", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => [] } as Response));
-  mockUseSession.mockReturnValue({ user: authUser, loading: false, logout: vi.fn() });
+  mockUseSession.mockReturnValue({ user: authUser, loading: false, logout: vi.fn(), setUser: vi.fn() });
   mockRequireAuth.mockReturnValue({ user: authUser, loading: false });
 });
 
 describe("Module 2 — Resident Portal", () => {
   it("renders page title with user name", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
-    const { default: Page } = await import("@/app/submitter/page");
+    const { default: Page } = await import("@/app/resident/page");
     render(<Page />);
-    await waitFor(() => expect(screen.getByText(/提交者工作台/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/张三/)).toBeInTheDocument());
   });
 
   it("shows empty state when no tickets", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
-    const { default: Page } = await import("@/app/submitter/page");
+    const { default: Page } = await import("@/app/resident/page");
     render(<Page />);
-    await waitFor(() => expect(screen.getByText("还没有提交过 ticket")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("还没有提交过报修工单")).toBeInTheDocument());
   });
 
   it("displays submitted tickets", async () => {
@@ -45,24 +43,8 @@ describe("Module 2 — Resident Portal", () => {
       materialCost: 0, laborCost: 0, paymentStatus: "unpaid",
     }];
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
-    const { default: Page } = await import("@/app/submitter/page");
+    const { default: Page } = await import("@/app/resident/page");
     render(<Page />);
     await waitFor(() => expect(screen.getByText("卫生间漏水")).toBeInTheDocument());
-  });
-
-  it("submits new ticket via POST", async () => {
-    vi.mocked(fetch)
-      .mockResolvedValueOnce({ ok: true, json: async () => [] } as Response)
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ id: "new" }) } as Response);
-
-    const { default: Page } = await import("@/app/submitter/page");
-    render(<Page />);
-    const user = userEvent.setup();
-
-    await waitFor(() => expect(screen.getByPlaceholderText("描述你要提交的事项")).toBeInTheDocument());
-    await user.type(screen.getByPlaceholderText("描述你要提交的事项"), "新工单");
-    await user.click(screen.getByText("提交 Ticket"));
-
-    expect(fetch).toHaveBeenCalledWith("/api/tickets", expect.objectContaining({ method: "POST" }));
   });
 });

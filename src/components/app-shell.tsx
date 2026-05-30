@@ -19,21 +19,32 @@ function AppShell({ children }: { children: ReactNode }) {
   const ROLE_LABELS: Record<string, string> = {
     submitter: "提交者",
     dispatcher: "调度者",
+    technician: "技工",
     completer: "完成者",
   };
 
+  const quickEntry = (
+    <div className="mb-4">
+      <Link href="/technician" className="inline-flex items-center rounded-md border px-3 py-1 text-sm hover:bg-muted">
+        技工入口
+      </Link>
+    </div>
+  );
+
   if (!user) {
-    return <>{children}</>;
+    return <>{quickEntry}{children}</>;
   }
 
   const navItems: Record<string, string> = {
     submitter: "/submitter",
     dispatcher: "/dispatcher",
+    technician: "/technician",
     completer: "/completer",
   };
 
   return (
     <>
+      {quickEntry}
       <div id="nav-links" className="flex gap-4 text-sm">
         {Object.entries(navItems).map(([role, href]) => (
           <Link

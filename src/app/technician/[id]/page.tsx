@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import { getTicketById } from "@/lib/data";
+import { getUserById } from "@/lib/user-data";
 import TechnicianDetailActions from "@/components/technician-detail-actions";
 import { TicketCard } from "@/components/ticket-card";
 
@@ -6,9 +8,24 @@ interface Props {
   params: { id: string };
 }
 
-export default function TechnicianDetailPage({ params }: Props) {
+export default async function TechnicianDetailPage({ params }: Props) {
+  const sessionCookie = await cookies();
+  const sessionId = sessionCookie.get("tf_session")?.value;
+  const user = sessionId ? getUserById(sessionId) : null;
   const ticket = getTicketById(params.id);
-  if (!ticket) return <p className="text-red-600">未找到工单。</p>;
+
+  if (!user) {
+    return <p className="text-red-600">请先登录以访问工单详情。</p>;
+  }
+  if (user.role !== "technician") {
+    return <p className="text-red-600">你没有权限查看此页面。</p>;
+  }
+  if (!ticket) {
+    return <p className="text-red-600">未找到工单。</p>;
+  }
+  if (ticket.assigneeId !== user.id) {
+    return <p className="text-red-600">该工单未指派给你。</p>;
+  }
 
   return (
     <div className="space-y-4">

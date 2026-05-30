@@ -26,14 +26,14 @@ export async function GET(
   return NextResponse.json(ticket);
 }
 
-const VALID_TRANSITIONS: Record<"dispatcher" | "completer", RoleTransitionMap> = {
+const VALID_TRANSITIONS: Record<"dispatcher" | "technician", RoleTransitionMap> = {
   dispatcher: {
     submitted: ["dispatched"],
     dispatched: [],
     doing: [],
     done: [],
   },
-  completer: {
+  technician: {
     submitted: [],
     dispatched: ["doing"],
     doing: ["done"],
@@ -64,7 +64,7 @@ export async function PATCH(
 
   // If trying to change status, enforce rules
   if (body.status && body.status !== ticket.status) {
-    const roleTransitions = VALID_TRANSITIONS[user.role as "dispatcher" | "completer"];
+    const roleTransitions = VALID_TRANSITIONS[user.role as "dispatcher" | "technician"];
     if (!roleTransitions) {
       return NextResponse.json({ error: "你没有权限修改状态" }, { status: 403 });
     }

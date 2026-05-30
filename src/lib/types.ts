@@ -1,6 +1,6 @@
 export type TicketStatus = "submitted" | "dispatched" | "doing" | "done";
 export type TicketPriority = "low" | "medium" | "high";
-export type UserRole = "submitter" | "dispatcher" | "completer";
+export type UserRole = "submitter" | "dispatcher" | "technician" | "completer";
 
 export interface User {
   id: string;

@@ -5,7 +5,7 @@ import type { Ticket, TicketPriority } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
 import { TicketCard } from "@/components/ticket-card";
 
-interface CompleterOption {
+interface TechnicianOption {
   id: string;
   displayName: string;
 }
@@ -13,7 +13,7 @@ interface CompleterOption {
 export default function DispatcherPage() {
   const { user, loading } = useRequireAuth("dispatcher");
   const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [completers, setCompleters] = useState<CompleterOption[]>([]);
+  const [technicians, setTechnicians] = useState<TechnicianOption[]>([]);
   const [dispatching, setDispatching] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState<{ priority: TicketPriority; assigneeId: string; dueDate: string }>({
@@ -30,11 +30,11 @@ export default function DispatcherPage() {
     }
   }, []);
 
-  const fetchCompleters = useCallback(async () => {
+  const fetchTechnicians = useCallback(async () => {
     const res = await fetch("/api/users/completers");
     if (res.ok) {
       const data = await res.json();
-      setCompleters(data);
+      setTechnicians(data);
       if (data.length > 0) {
         setForm((f) => ({ ...f, assigneeId: data[0].id }));
       }
@@ -45,10 +45,10 @@ export default function DispatcherPage() {
     if (user) {
       void Promise.resolve().then(() => {
         fetchTickets();
-        fetchCompleters();
+        fetchTechnicians();
       });
     }
-  }, [user, fetchTickets, fetchCompleters]);
+  }, [user, fetchTickets, fetchTechnicians]);
 
   async function handleDispatch(ticketId: string) {
     if (!form.assigneeId) {
@@ -65,7 +65,7 @@ export default function DispatcherPage() {
         status: "dispatched",
         priority: form.priority,
         assigneeId: form.assigneeId,
-        assignee: completers.find((c) => c.id === form.assigneeId)?.displayName || "",
+        assignee: technicians.find((c) => c.id === form.assigneeId)?.displayName || "",
         dueDate: form.dueDate,
       }),
     });
@@ -131,8 +131,8 @@ export default function DispatcherPage() {
                           onChange={(e) => setForm((f) => ({ ...f, assigneeId: e.target.value }))}
                           className="rounded-md border border-border bg-background px-2 py-1 text-sm w-full"
                         >
-                          <option value="">-- 选择完成者 --</option>
-                          {completers.map((c) => (
+                          <option value="">-- 选择技工 --</option>
+                          {technicians.map((c) => (
                             <option key={c.id} value={c.id}>{c.displayName}</option>
                           ))}
                         </select>

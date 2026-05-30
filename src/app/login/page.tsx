@@ -34,6 +34,7 @@ export default function LoginPage() {
     const routes: Record<string, string> = {
       submitter: "/submitter",
       dispatcher: "/dispatcher",
+      technician: "/technician",
       completer: "/completer",
     };
     router.push(routes[user.role] || "/");
@@ -90,7 +91,7 @@ export default function LoginPage() {
           <div className="space-y-1">
             <p>提交者: zhangsan / 123456</p>
             <p>调度者: lisi / 123456</p>
-            <p>完成者: wangwu / 123456</p>
+            <p>技工: wangwu / 123456</p>
           </div>
         </div>
       </div>

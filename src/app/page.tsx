@@ -14,6 +14,7 @@ export default function HomePage() {
       const routes: Record<string, string> = {
         submitter: "/submitter",
         dispatcher: "/dispatcher",
+        technician: "/technician",
         completer: "/completer",
       };
       router.replace(routes[user.role] || "/");

@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   if (user.role === "submitter") {
     return NextResponse.json(tickets.filter((t) => t.submitterId === user.id));
   }
-  if (user.role === "completer") {
+  if (user.role === "technician") {
     return NextResponse.json(tickets.filter((t) => t.assigneeId === user.id));
   }
 

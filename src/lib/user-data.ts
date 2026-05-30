@@ -13,7 +13,7 @@ function ensureUserFile(): void {
     const seed: User[] = [
       { id: "1", username: "zhangsan", password: "123456", role: "submitter", displayName: "张三" },
       { id: "2", username: "lisi", password: "123456", role: "dispatcher", displayName: "李四" },
-      { id: "3", username: "wangwu", password: "123456", role: "completer", displayName: "王五" },
+      { id: "3", username: "wangwu", password: "123456", role: "technician", displayName: "王五" },
     ];
     writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
   }

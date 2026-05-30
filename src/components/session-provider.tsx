@@ -41,6 +41,7 @@ export function useRequireAuth(requiredRole?: UserRole) {
       const routes: Record<UserRole, string> = {
         submitter: "/submitter",
         dispatcher: "/dispatcher",
+        technician: "/technician",
         completer: "/completer",
       };
       router.replace(routes[user.role]);

@@ -24,6 +24,8 @@ function ensureDataFile(): void {
         dueDate: "",
         createdAt: "2026-05-23T10:00:00.000Z",
         updatedAt: "2026-05-23T10:00:00.000Z",
+        materialCost: 0,
+        laborCost: 0,
       },
       {
         id: "2",
@@ -38,6 +40,8 @@ function ensureDataFile(): void {
         dueDate: "2026-05-25",
         createdAt: "2026-05-22T09:00:00.000Z",
         updatedAt: "2026-05-22T11:00:00.000Z",
+        materialCost: 0,
+        laborCost: 0,
       },
     ];
     writeFileSync(DATA_FILE, JSON.stringify(seed, null, 2), "utf-8");

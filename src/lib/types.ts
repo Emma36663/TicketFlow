@@ -23,4 +23,6 @@ export interface Ticket {
   dueDate: string;
   createdAt: string;
   updatedAt: string;
+  materialCost?: number;
+  laborCost?: number;
 }

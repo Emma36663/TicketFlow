@@ -25,4 +25,9 @@ export interface Ticket {
   updatedAt: string;
   materialCost?: number;
   laborCost?: number;
+  notes?: {
+    author: string;
+    text: string;
+    createdAt: string;
+  }[];
 }

@@ -26,6 +26,7 @@ function ensureDataFile(): void {
         updatedAt: "2026-05-23T10:00:00.000Z",
         materialCost: 0,
         laborCost: 0,
+        notes: [],
       },
       {
         id: "2",
@@ -42,6 +43,9 @@ function ensureDataFile(): void {
         updatedAt: "2026-05-22T11:00:00.000Z",
         materialCost: 0,
         laborCost: 0,
+        notes: [
+          { author: "李四", text: "已排查网络，需更换路由器。", createdAt: "2026-05-22T10:00:00.000Z" }
+        ],
       },
     ];
     writeFileSync(DATA_FILE, JSON.stringify(seed, null, 2), "utf-8");
@@ -67,6 +71,9 @@ export function createTicket(data: Omit<Ticket, "id" | "status" | "createdAt" | 
     status: "submitted",
     createdAt: now,
     updatedAt: now,
+    materialCost: (data as any).materialCost ?? 0,
+    laborCost: (data as any).laborCost ?? 0,
+    notes: (data as any).notes ?? [],
   };
   tickets.push(ticket);
   writeFileSync(DATA_FILE, JSON.stringify(tickets, null, 2), "utf-8");

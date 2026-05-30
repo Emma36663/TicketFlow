@@ -22,6 +22,22 @@ export default function TechnicianDetailPage({ params }: Props) {
         <div className="mt-4">
           <TechnicianDetailActions ticket={ticket} />
         </div>
+
+        <div className="mt-6">
+          <h3 className="font-medium">历史记录</h3>
+          {(!ticket.notes || ticket.notes.length === 0) ? (
+            <p className="text-sm text-muted-foreground mt-2">暂无记录。</p>
+          ) : (
+            <ul className="mt-2 space-y-2 text-sm">
+              {ticket.notes.map((n) => (
+                <li key={n.createdAt} className="border border-border rounded-md p-2 bg-background">
+                  <div className="text-xs text-muted-foreground">{n.author} · {new Date(n.createdAt).toLocaleString("zh-CN")}</div>
+                  <div className="mt-1">{n.text}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );

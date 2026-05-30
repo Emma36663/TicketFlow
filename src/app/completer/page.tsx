@@ -27,7 +27,7 @@ export default function CompleterPage() {
     setErrors((e) => ({ ...e, [ticketId]: "" }));
 
     const body: Record<string, unknown> = { status: newStatus };
-    if (newStatus === "done") {
+    if (newStatus === "waiting_feedback") {
       body.materialCost = parseFloat(costs.materialCost) || 0;
       body.laborCost = parseFloat(costs.laborCost) || 0;
       body.paymentStatus = "unpaid";
@@ -128,7 +128,7 @@ export default function CompleterPage() {
                                 取消
                               </button>
                               <button
-                                onClick={() => handleAction(ticket.id, "done")}
+                                onClick={() => handleAction(ticket.id, "waiting_feedback")}
                                 disabled={acting === ticket.id}
                                 className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
                               >
@@ -159,7 +159,7 @@ export default function CompleterPage() {
                           </div>
                         )
                       )}
-                      {ticket.status === "done" && (
+                      {(ticket.status === "done" || ticket.status === "waiting_feedback" || ticket.status === "completed") && (
                         <span className="text-sm text-green-600 font-medium">已完成</span>
                       )}
                     </div>

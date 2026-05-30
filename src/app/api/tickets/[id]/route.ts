@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTickets, updateTicket } from "@/lib/data";
 import { getUserById } from "@/lib/user-data";
-import type { TicketStatus } from "@/lib/types";
+import type { TicketStatus, UserRole } from "@/lib/types";
 
 export async function GET(
   request: NextRequest,
@@ -24,7 +24,7 @@ export async function GET(
   return NextResponse.json(ticket);
 }
 
-const VALID_TRANSITIONS: Record<string, TicketStatus[]> = {
+const VALID_TRANSITIONS: Partial<Record<UserRole, Partial<Record<TicketStatus, TicketStatus[]>>>> = {
   dispatcher: {
     submitted: ["dispatched"],
     dispatched: [],
@@ -32,7 +32,7 @@ const VALID_TRANSITIONS: Record<string, TicketStatus[]> = {
     done: [],
     waiting_feedback: [],
     completed: [],
-  } as unknown as Record<string, TicketStatus[]>,
+  },
   completer: {
     submitted: [],
     dispatched: ["doing"],
@@ -40,7 +40,7 @@ const VALID_TRANSITIONS: Record<string, TicketStatus[]> = {
     done: [],
     waiting_feedback: [],
     completed: [],
-  } as unknown as Record<string, TicketStatus[]>,
+  },
   submitter: {
     submitted: [],
     dispatched: [],
@@ -48,8 +48,8 @@ const VALID_TRANSITIONS: Record<string, TicketStatus[]> = {
     done: [],
     waiting_feedback: ["completed", "doing"],
     completed: [],
-  } as unknown as Record<string, TicketStatus[]>,
-};
+  },
+} as const;
 
 export async function PATCH(
   request: NextRequest,

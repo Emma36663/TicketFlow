@@ -28,4 +28,20 @@ const PRIORITY_COLORS: Record<string, string> = {
   high: "bg-red-50 text-red-600",
 };
 
-export { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS };
+export { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS, STATUS_OPTIONS, PRIORITY_OPTIONS };
+
+const STATUS_OPTIONS = [
+  { value: "", label: "全部状态" },
+  { value: "submitted", label: "已提交" },
+  { value: "dispatched", label: "已调度" },
+  { value: "doing", label: "进行中" },
+  { value: "waiting_feedback", label: "等待评价" },
+  { value: "completed", label: "已确认" },
+];
+
+const PRIORITY_OPTIONS = [
+  { value: "", label: "全部优先级" },
+  { value: "low", label: "低" },
+  { value: "medium", label: "中" },
+  { value: "high", label: "高" },
+];

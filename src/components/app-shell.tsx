@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { SessionProvider, useSession } from "@/components/session-provider";
 
 function AppShell({ children }: { children: ReactNode }) {
   const { user, loading, logout } = useSession();
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -37,19 +39,26 @@ function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <div id="nav-links" className="flex gap-4 text-sm">
-        {Object.entries(navItems).map(([role, href]) => (
-          <Link
-            key={href}
-            href={href}
-            className={`transition-colors ${
-              user.role === role
-                ? "text-foreground font-medium"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {ROLE_LABELS[role]}
-          </Link>
-        ))}
+        <Link
+          href="/ticket-center"
+          className={`transition-colors ${
+            pathname === "/ticket-center"
+              ? "text-foreground font-medium"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          工单中心
+        </Link>
+        <Link
+          href={navItems[user.role]}
+          className={`transition-colors ${
+            pathname === navItems[user.role]
+              ? "text-foreground font-medium"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {ROLE_LABELS[user.role]}
+        </Link>
       </div>
       <div id="nav-user" className="ml-auto flex items-center gap-3 text-sm">
         <span className="text-muted-foreground">

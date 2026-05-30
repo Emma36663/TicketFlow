@@ -61,6 +61,18 @@ function AppShell({ children }: { children: ReactNode }) {
         >
           {ROLE_LABELS[user.role]}
         </Link>
+        {user.role === "submitter" && (
+          <Link
+            href="/feedback"
+            className={`transition-colors ${
+              pathname === "/feedback"
+                ? "text-foreground font-medium"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            反馈中心
+          </Link>
+        )}
       </div>
       <div id="nav-user" className="ml-auto flex items-center gap-3 text-sm">
         <span className="text-muted-foreground">

@@ -9,7 +9,8 @@ interface TicketCardProps {
 }
 
 export function TicketCard({ ticket, actions }: TicketCardProps) {
-  const isOverdue = ticket.dueDate && new Date(ticket.dueDate) < new Date() && ticket.status !== "done";
+  const isFinalStatus = ticket.status === "done" || ticket.status === "waiting_feedback" || ticket.status === "completed";
+  const isOverdue = ticket.dueDate && new Date(ticket.dueDate) < new Date() && !isFinalStatus;
 
   return (
     <div className="rounded-lg border border-border bg-card p-4">

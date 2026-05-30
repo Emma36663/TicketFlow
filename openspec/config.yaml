@@ -1,0 +1,134 @@
+# OpenSpec Configuration — Smart Property Management System
+# Generated: 2026-05-30
+
+# ── 项目描述 ──────────────────────────────────────────────
+project:
+  name: Smart Property Management System
+  description: >
+    基于角色的物业管理平台，用于维护请求提报、工单调度、
+    维修跟踪、住户反馈、财务报告和资产管理的统一工作流系统。
+  current_phase: phase-1
+  team_size: 8
+
+# ── 技术栈 ────────────────────────────────────────────────
+tech_stack:
+  language: TypeScript
+  runtime: Node.js
+  frontend: React
+  state_management: 待定
+  styling: 待定
+  testing: 待定
+
+# ── 长期约束 ──────────────────────────────────────────────
+constraints:
+  - "Phase 1: 无数据库，使用 mock 数据"
+  - "Phase 1: 各模块独立开发，无跨模块依赖"
+  - "Phase 2: 统一数据源，API 连接"
+  - "Phase 3: 端到端演示流程"
+  - "禁止过度设计，禁止微服务架构"
+  - "禁止引入未要求的新功能"
+  - "每次 Change 必须在 changes/ 目录下独立管理"
+
+# ── Proposal 规范 ─────────────────────────────────────────
+proposal:
+  required_sections:
+    - goal
+    - scope
+    - out_of_scope
+    - acceptance_criteria
+    - design_notes
+    - tasks
+  template: |
+    # Change: <title>
+
+    ## Goal
+    ...
+
+    ## Scope
+    - ...
+
+    ## Out of Scope
+    - ...
+
+    ## Acceptance Criteria
+    - [ ] ...
+
+    ## Design Notes
+    ...
+
+    ## Tasks
+    - [ ] ...
+
+# ── Specs 规范 ────────────────────────────────────────────
+specs:
+  categories:
+    - data_models
+    - pages
+    - workflows
+  naming: "<module>/<category>.md"
+  archive_rule: >
+    Change 完成后，proposal/design/tasks 归档至 specs/<module>/
+
+# ── 模块清单 ──────────────────────────────────────────────
+modules:
+  - id: dashboard
+    name: Dashboard
+    owner: "#1"
+    roles: [property_manager]
+    dependencies: []
+    pages: [Dashboard]
+
+  - id: resident-portal
+    name: Resident Portal
+    owner: "#2"
+    roles: [resident]
+    dependencies: []
+    pages: [Resident Portal, My Tickets]
+
+  - id: ticket-center
+    name: Ticket Center
+    owner: "#3"
+    roles: [property_manager, dispatcher]
+    dependencies: [shared/data-models]
+    pages: [Ticket Center]
+
+  - id: dispatch-center
+    name: Dispatch Center
+    owner: "#4"
+    roles: [dispatcher]
+    dependencies: [ticket-center, shared/data-models]
+    pages: [Dispatch Center]
+
+  - id: technician-portal
+    name: Technician Portal
+    owner: "#5"
+    roles: [technician]
+    dependencies: [dispatch-center, shared/data-models]
+    pages: [Technician Portal]
+
+  - id: feedback-center
+    name: Feedback Center
+    owner: "#6"
+    roles: [resident]
+    dependencies: [technician-portal, shared/data-models]
+    pages: [Feedback Center]
+
+  - id: finance-center
+    name: Finance Center
+    owner: "#7"
+    roles: [finance_staff]
+    dependencies: [technician-portal, shared/data-models]
+    pages: [Finance Center]
+
+  - id: asset-management
+    name: Asset Management
+    owner: "#8"
+    roles: [property_manager]
+    dependencies: []
+    pages: [Asset Management]
+
+# ── 共享模块 ──────────────────────────────────────────────
+shared:
+  - id: data-models
+    description: Ticket / Worker / Asset 数据模型定义
+    consumers: [ticket-center, dispatch-center, technician-portal, feedback-center, finance-center]

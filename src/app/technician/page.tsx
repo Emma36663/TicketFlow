@@ -5,8 +5,8 @@ import type { Ticket } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
 import { TicketCard } from "@/components/ticket-card";
 
-export default function CompleterPage() {
-  const { user, loading } = useRequireAuth("completer");
+export default function TechnicianPage() {
+  const { user, loading } = useRequireAuth("technician");
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [acting, setActing] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -56,9 +56,9 @@ export default function CompleterPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">完成者工作台</h1>
+        <h1 className="text-2xl font-bold">维修人员工作台</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          当前身份: {user.displayName} — 查看分配给你的 ticket，推进状态到完成
+          当前身份: {user.displayName} — 查看分配给你的工单，推进维修进度
         </p>
       </div>
 
@@ -66,7 +66,7 @@ export default function CompleterPage() {
         <h2 className="text-lg font-semibold mb-3">我的任务 ({tickets.length})</h2>
         {tickets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
-            没有分配给你的 ticket
+            没有分配给你的工单
           </div>
         ) : (
           <div className="space-y-3">
@@ -88,7 +88,7 @@ export default function CompleterPage() {
                           disabled={acting === ticket.id}
                           className="inline-flex items-center gap-1 rounded-md bg-blue-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-blue-600 disabled:opacity-50 transition-colors"
                         >
-                          开始处理
+                          开始维修
                         </button>
                       )}
                       {ticket.status === "doing" && (

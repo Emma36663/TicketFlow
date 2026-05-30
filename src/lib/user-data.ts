@@ -11,10 +11,11 @@ function ensureUserFile(): void {
   }
   if (!existsSync(USER_FILE)) {
     const seed: User[] = [
-      { id: "1", username: "zhangsan", password: "123456", role: "submitter", displayName: "张三" },
-      { id: "2", username: "lisi", password: "123456", role: "dispatcher", displayName: "李四" },
-      { id: "3", username: "wangwu", password: "123456", role: "completer", displayName: "王五" },
-      { id: "4", username: "zhaoliu", password: "123456", role: "finance_staff", displayName: "赵六" },
+      { id: "1", username: "zhangsan", password: "123456", role: "resident", displayName: "张三(住户)" },
+      { id: "2", username: "lisi", password: "123456", role: "property_manager", displayName: "李四(物业管理员)" },
+      { id: "3", username: "wangwu", password: "123456", role: "dispatcher", displayName: "王五(调度员)" },
+      { id: "4", username: "zhaoliu", password: "123456", role: "technician", displayName: "赵六(维修人员)" },
+      { id: "5", username: "qianqi", password: "123456", role: "finance_staff", displayName: "钱七(财务)" },
     ];
     writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
   }
@@ -37,4 +38,29 @@ export function authenticate(username: string, password: string): User | null {
 
 export function getUsersByRole(role: User["role"]): User[] {
   return getUsers().filter((u) => u.role === role);
+}
+
+export function getUserByUsername(username: string): User | undefined {
+  return getUsers().find((u) => u.username === username);
+}
+
+export function createUser(data: { username: string; password: string; role: User["role"]; displayName: string }): User | null {
+  const users = getUsers();
+
+  // Check duplicate username
+  if (users.some((u) => u.username === data.username)) {
+    return null;
+  }
+
+  const newUser: User = {
+    id: String(Date.now()),
+    username: data.username,
+    password: data.password,
+    role: data.role,
+    displayName: data.displayName,
+  };
+
+  users.push(newUser);
+  writeFileSync(USER_FILE, JSON.stringify(users, null, 2), "utf-8");
+  return newUser;
 }

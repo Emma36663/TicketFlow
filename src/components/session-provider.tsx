@@ -38,13 +38,14 @@ export function useRequireAuth(requiredRole?: UserRole) {
       return;
     }
     if (requiredRole && user.role !== requiredRole) {
-      const routes: Record<UserRole, string> = {
-        submitter: "/submitter",
+      const routes: Record<string, string> = {
+        resident: "/resident",
+        property_manager: "/property-manager",
         dispatcher: "/dispatcher",
-        completer: "/completer",
+        technician: "/technician",
         finance_staff: "/finance",
       };
-      router.replace(routes[user.role]);
+      router.replace(routes[user.role] || "/");
     }
   }, [user, loading, requiredRole, router]);
 

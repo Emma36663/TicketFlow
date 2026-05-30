@@ -1,3 +1,19 @@
+const ROLE_LABELS: Record<string, string> = {
+  resident: "住户",
+  property_manager: "物业管理员",
+  dispatcher: "调度员",
+  technician: "维修人员",
+  finance_staff: "财务",
+};
+
+const ROLE_ROUTES: Record<string, string> = {
+  resident: "/resident",
+  property_manager: "/property-manager",
+  dispatcher: "/dispatcher",
+  technician: "/technician",
+  finance_staff: "/finance",
+};
+
 const STATUS_LABELS: Record<string, string> = {
   submitted: "已提交",
   dispatched: "已调度",
@@ -28,8 +44,6 @@ const PRIORITY_COLORS: Record<string, string> = {
   high: "bg-red-50 text-red-600",
 };
 
-export { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS, STATUS_OPTIONS, PRIORITY_OPTIONS };
-
 const STATUS_OPTIONS = [
   { value: "", label: "全部状态" },
   { value: "submitted", label: "已提交" },
@@ -45,3 +59,14 @@ const PRIORITY_OPTIONS = [
   { value: "medium", label: "中" },
   { value: "high", label: "高" },
 ];
+
+export {
+  ROLE_LABELS,
+  ROLE_ROUTES,
+  STATUS_LABELS,
+  STATUS_COLORS,
+  PRIORITY_LABELS,
+  PRIORITY_COLORS,
+  STATUS_OPTIONS,
+  PRIORITY_OPTIONS,
+};

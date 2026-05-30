@@ -33,7 +33,7 @@ const VALID_TRANSITIONS: Partial<Record<UserRole, Partial<Record<TicketStatus, T
     waiting_feedback: [],
     completed: [],
   },
-  completer: {
+  technician: {
     submitted: [],
     dispatched: ["doing"],
     doing: ["waiting_feedback"],
@@ -41,7 +41,7 @@ const VALID_TRANSITIONS: Partial<Record<UserRole, Partial<Record<TicketStatus, T
     waiting_feedback: [],
     completed: [],
   },
-  submitter: {
+  resident: {
     submitted: [],
     dispatched: [],
     doing: [],
@@ -87,9 +87,9 @@ export async function PATCH(
     }
   }
 
-  // Only completer can set cost fields
-  if ((body.materialCost !== undefined || body.laborCost !== undefined) && user.role !== "completer") {
-    return NextResponse.json({ error: "仅完成者可填写费用" }, { status: 403 });
+  // Only technician can set cost fields
+  if ((body.materialCost !== undefined || body.laborCost !== undefined) && user.role !== "technician") {
+    return NextResponse.json({ error: "仅维修人员可填写费用" }, { status: 403 });
   }
 
   // Only finance_staff can update paymentStatus
@@ -100,7 +100,7 @@ export async function PATCH(
   // Dispatcher: require assignee when dispatching
   if (user.role === "dispatcher" && body.status === "dispatched") {
     if (!body.assigneeId) {
-      return NextResponse.json({ error: "请先指派完成者" }, { status: 400 });
+      return NextResponse.json({ error: "请先指派维修人员" }, { status: 400 });
     }
   }
 

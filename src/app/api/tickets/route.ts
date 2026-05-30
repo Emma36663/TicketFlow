@@ -14,10 +14,10 @@ export async function GET(request: NextRequest) {
 
   const tickets = getTickets();
 
-  if (user.role === "submitter") {
+  if (user.role === "resident") {
     return NextResponse.json(tickets.filter((t) => t.submitterId === user.id));
   }
-  if (user.role === "completer") {
+  if (user.role === "technician") {
     return NextResponse.json(tickets.filter((t) => t.assigneeId === user.id));
   }
 
@@ -30,8 +30,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "未登录" }, { status: 401 });
   }
   const user = getUserById(sessionId);
-  if (!user || user.role !== "submitter") {
-    return NextResponse.json({ error: "仅提交者可创建 ticket" }, { status: 403 });
+  if (!user || user.role !== "resident") {
+    return NextResponse.json({ error: "仅住户可创建工单" }, { status: 403 });
   }
 
   const body = await request.json();
@@ -50,6 +50,9 @@ export async function POST(request: NextRequest) {
     assignee: "",
     assigneeId: "",
     dueDate: dueDate || "",
+    materialCost: 0,
+    laborCost: 0,
+    paymentStatus: "unpaid",
   });
 
   return NextResponse.json(ticket, { status: 201 });

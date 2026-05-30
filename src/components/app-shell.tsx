@@ -19,11 +19,11 @@ function AppShell({ children }: { children: ReactNode }) {
   }
 
   const ROLE_LABELS: Record<string, string> = {
-    submitter: "提交者",
-    dispatcher: "调度者",
-    completer: "完成者",
-    finance_staff: "财务人员",
-    feedback: "反馈中心",
+    resident: "住户",
+    property_manager: "物业管理员",
+    dispatcher: "调度员",
+    technician: "维修人员",
+    finance_staff: "财务",
   };
 
   if (!user) {
@@ -31,9 +31,10 @@ function AppShell({ children }: { children: ReactNode }) {
   }
 
   const navItems: Record<string, string> = {
-    submitter: "/submitter",
+    resident: "/resident",
+    property_manager: "/property-manager",
     dispatcher: "/dispatcher",
-    completer: "/completer",
+    technician: "/technician",
     finance_staff: "/finance",
     feedback: "/feedback",
   };
@@ -61,7 +62,7 @@ function AppShell({ children }: { children: ReactNode }) {
         >
           {ROLE_LABELS[user.role]}
         </Link>
-        {user.role === "submitter" && (
+        {user.role === "resident" && (
           <Link
             href="/feedback"
             className={`transition-colors ${

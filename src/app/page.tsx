@@ -12,9 +12,10 @@ export default function HomePage() {
     if (loading) return;
     if (user) {
       const routes: Record<string, string> = {
-        submitter: "/submitter",
+        resident: "/resident",
+        property_manager: "/property-manager",
         dispatcher: "/dispatcher",
-        completer: "/completer",
+        technician: "/technician",
         finance_staff: "/finance",
       };
       router.replace(routes[user.role] || "/");

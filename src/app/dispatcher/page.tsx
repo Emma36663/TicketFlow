@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import type { Ticket, TicketPriority, User } from "@/lib/types";
+import type { Ticket, TicketPriority } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
 import { TicketCard } from "@/components/ticket-card";
 
-interface CompleterOption {
+interface TechnicianOption {
   id: string;
   displayName: string;
 }
@@ -13,7 +13,7 @@ interface CompleterOption {
 export default function DispatcherPage() {
   const { user, loading } = useRequireAuth("dispatcher");
   const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [completers, setCompleters] = useState<CompleterOption[]>([]);
+  const [technicians, setTechnicians] = useState<TechnicianOption[]>([]);
   const [dispatching, setDispatching] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState<{ priority: TicketPriority; assigneeId: string; dueDate: string }>({
@@ -30,11 +30,11 @@ export default function DispatcherPage() {
     }
   }, []);
 
-  const fetchCompleters = useCallback(async () => {
+  const fetchTechnicians = useCallback(async () => {
     const res = await fetch("/api/users/completers");
     if (res.ok) {
       const data = await res.json();
-      setCompleters(data);
+      setTechnicians(data);
       if (data.length > 0) {
         setForm((f) => ({ ...f, assigneeId: data[0].id }));
       }
@@ -44,13 +44,13 @@ export default function DispatcherPage() {
   useEffect(() => {
     if (user) {
       fetchTickets();
-      fetchCompleters();
+      fetchTechnicians();
     }
-  }, [user, fetchTickets, fetchCompleters]);
+  }, [user, fetchTickets, fetchTechnicians]);
 
   async function handleDispatch(ticketId: string) {
     if (!form.assigneeId) {
-      setErrors((e) => ({ ...e, [ticketId]: "请先指派完成者" }));
+      setErrors((e) => ({ ...e, [ticketId]: "请先指派维修人员" }));
       return;
     }
     setErrors((e) => ({ ...e, [ticketId]: "" }));
@@ -63,7 +63,7 @@ export default function DispatcherPage() {
         status: "dispatched",
         priority: form.priority,
         assigneeId: form.assigneeId,
-        assignee: completers.find((c) => c.id === form.assigneeId)?.displayName || "",
+        assignee: technicians.find((c) => c.id === form.assigneeId)?.displayName || "",
         dueDate: form.dueDate,
       }),
     });
@@ -84,9 +84,9 @@ export default function DispatcherPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">调度者工作台</h1>
+        <h1 className="text-2xl font-bold">调度员工作台</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          当前身份: {user.displayName} — 查看待调度 ticket，判断优先级并指派完成者
+          当前身份: {user.displayName} — 查看待调度工单，判断优先级并指派维修人员
         </p>
       </div>
 
@@ -94,7 +94,7 @@ export default function DispatcherPage() {
         <h2 className="text-lg font-semibold mb-3">待调度 ({tickets.length})</h2>
         {tickets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
-            没有待调度的 ticket
+            没有待调度的工单
           </div>
         ) : (
           <div className="space-y-3">
@@ -129,8 +129,8 @@ export default function DispatcherPage() {
                           onChange={(e) => setForm((f) => ({ ...f, assigneeId: e.target.value }))}
                           className="rounded-md border border-border bg-background px-2 py-1 text-sm w-full"
                         >
-                          <option value="">-- 选择完成者 --</option>
-                          {completers.map((c) => (
+                          <option value="">-- 选择维修人员 --</option>
+                          {technicians.map((c) => (
                             <option key={c.id} value={c.id}>{c.displayName}</option>
                           ))}
                         </select>

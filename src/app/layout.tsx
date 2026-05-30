@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TicketFlow MVP",
-  description: "轻量 ticket 流转系统 - 三角色交接",
+  title: "智慧物业管理平台",
+  description: "智能物业管理系统 - 住户、物业、调度、维修、财务一体化",
 };
 
 export default function RootLayout({
@@ -30,7 +30,7 @@ export default function RootLayout({
         <nav className="border-b border-border bg-card sticky top-0 z-10">
           <div className="mx-auto max-w-5xl px-4 h-14 flex items-center gap-6">
             <Link href="/" className="font-bold text-lg text-primary shrink-0">
-              TicketFlow
+              智慧物业
             </Link>
             <div id="nav-links" className="flex gap-4 text-sm" />
             <div id="nav-user" className="ml-auto" />

@@ -23,6 +23,7 @@ function AppShell({ children }: { children: ReactNode }) {
     dispatcher: "调度者",
     completer: "完成者",
     finance_staff: "财务人员",
+    feedback: "反馈中心",
   };
 
   if (!user) {
@@ -34,6 +35,7 @@ function AppShell({ children }: { children: ReactNode }) {
     dispatcher: "/dispatcher",
     completer: "/completer",
     finance_staff: "/finance",
+    feedback: "/feedback",
   };
 
   return (

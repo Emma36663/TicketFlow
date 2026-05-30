@@ -16,12 +16,14 @@ interface SessionContextValue {
   user: SessionUser | null;
   loading: boolean;
   logout: () => Promise<void>;
+  setUser: (user: SessionUser | null) => void;
 }
 
 const SessionContext = createContext<SessionContextValue>({
   user: null,
   loading: true,
   logout: async () => {},
+  setUser: () => {},
 });
 
 export function useSession() {
@@ -76,7 +78,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   return (
-    <SessionContext.Provider value={{ user, loading, logout }}>
+    <SessionContext.Provider value={{ user, loading, logout, setUser }}>
       {children}
     </SessionContext.Provider>
   );

@@ -24,6 +24,9 @@ function ensureDataFile(): void {
         dueDate: "",
         createdAt: "2026-05-23T10:00:00.000Z",
         updatedAt: "2026-05-23T10:00:00.000Z",
+        materialCost: 0,
+        laborCost: 0,
+        paymentStatus: "unpaid",
       },
       {
         id: "2",
@@ -38,6 +41,9 @@ function ensureDataFile(): void {
         dueDate: "2026-05-25",
         createdAt: "2026-05-22T09:00:00.000Z",
         updatedAt: "2026-05-22T11:00:00.000Z",
+        materialCost: 0,
+        laborCost: 0,
+        paymentStatus: "unpaid",
       },
     ];
     writeFileSync(DATA_FILE, JSON.stringify(seed, null, 2), "utf-8");
@@ -63,6 +69,9 @@ export function createTicket(data: Omit<Ticket, "id" | "status" | "createdAt" | 
     status: "submitted",
     createdAt: now,
     updatedAt: now,
+    materialCost: data.materialCost ?? 0,
+    laborCost: data.laborCost ?? 0,
+    paymentStatus: data.paymentStatus ?? "unpaid",
   };
   tickets.push(ticket);
   writeFileSync(DATA_FILE, JSON.stringify(tickets, null, 2), "utf-8");

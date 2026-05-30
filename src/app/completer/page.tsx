@@ -10,6 +10,8 @@ export default function CompleterPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [acting, setActing] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [costEditing, setCostEditing] = useState<string | null>(null);
+  const [costs, setCosts] = useState({ materialCost: "", laborCost: "" });
 
   const fetchTickets = useCallback(async () => {
     const res = await fetch("/api/tickets");
@@ -24,18 +26,26 @@ export default function CompleterPage() {
     setActing(ticketId);
     setErrors((e) => ({ ...e, [ticketId]: "" }));
 
+    const body: Record<string, unknown> = { status: newStatus };
+    if (newStatus === "done") {
+      body.materialCost = parseFloat(costs.materialCost) || 0;
+      body.laborCost = parseFloat(costs.laborCost) || 0;
+      body.paymentStatus = "unpaid";
+    }
+
     const res = await fetch(`/api/tickets/${ticketId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: newStatus }),
+      body: JSON.stringify(body),
     });
 
     if (!res.ok) {
-      const body = await res.json();
-      setErrors((e) => ({ ...e, [ticketId]: body.error || "操作失败" }));
+      const data = await res.json();
+      setErrors((e) => ({ ...e, [ticketId]: data.error || "操作失败" }));
     }
 
     setActing(null);
+    setCostEditing(null);
     fetchTickets();
   }
 
@@ -82,16 +92,72 @@ export default function CompleterPage() {
                         </button>
                       )}
                       {ticket.status === "doing" && (
-                        <button
-                          onClick={() => handleAction(ticket.id, "done")}
-                          disabled={acting === ticket.id}
-                          className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
-                        >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                          </svg>
-                          标记完成
-                        </button>
+                        costEditing === ticket.id ? (
+                          <div className="space-y-2 w-full">
+                            <div className="flex items-end gap-3">
+                              <div className="flex-1">
+                                <label className="block text-xs text-muted-foreground mb-1">材料费用</label>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={costs.materialCost}
+                                  onChange={(e) => setCosts((c) => ({ ...c, materialCost: e.target.value }))}
+                                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                  placeholder="0"
+                                />
+                              </div>
+                              <div className="flex-1">
+                                <label className="block text-xs text-muted-foreground mb-1">人工费用</label>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={costs.laborCost}
+                                  onChange={(e) => setCosts((c) => ({ ...c, laborCost: e.target.value }))}
+                                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                  placeholder="0"
+                                />
+                              </div>
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <button
+                                onClick={() => setCostEditing(null)}
+                                className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted transition-colors"
+                              >
+                                取消
+                              </button>
+                              <button
+                                onClick={() => handleAction(ticket.id, "done")}
+                                disabled={acting === ticket.id}
+                                className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
+                              >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                                确认完成
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex justify-end gap-2">
+                            <button
+                              onClick={() => {
+                                setCostEditing(ticket.id);
+                                setCosts({
+                                  materialCost: String(ticket.materialCost || 0),
+                                  laborCost: String(ticket.laborCost || 0),
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
+                            >
+                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                              </svg>
+                              标记完成
+                            </button>
+                          </div>
+                        )
                       )}
                       {ticket.status === "done" && (
                         <span className="text-sm text-green-600 font-medium">已完成</span>

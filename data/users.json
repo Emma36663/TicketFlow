@@ -19,5 +19,12 @@
     "password": "123456",
     "role": "completer",
     "displayName": "王五"
+  },
+  {
+    "id": "4",
+    "username": "zhaoliu",
+    "password": "123456",
+    "role": "finance_staff",
+    "displayName": "赵六"
   }
 ]

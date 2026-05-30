@@ -75,6 +75,16 @@ export async function PATCH(
     }
   }
 
+  // Only completer can set cost fields
+  if ((body.materialCost !== undefined || body.laborCost !== undefined) && user.role !== "completer") {
+    return NextResponse.json({ error: "仅完成者可填写费用" }, { status: 403 });
+  }
+
+  // Only finance_staff can update paymentStatus
+  if (body.paymentStatus !== undefined && body.paymentStatus !== ticket.paymentStatus && user.role !== "finance_staff") {
+    return NextResponse.json({ error: "仅财务人员可修改支付状态" }, { status: 403 });
+  }
+
   // Dispatcher: require assignee when dispatching
   if (user.role === "dispatcher" && body.status === "dispatched") {
     if (!body.assigneeId) {

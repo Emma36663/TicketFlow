@@ -1,6 +1,7 @@
 export type TicketStatus = "submitted" | "dispatched" | "doing" | "done";
 export type TicketPriority = "low" | "medium" | "high";
-export type UserRole = "submitter" | "dispatcher" | "completer";
+export type PaymentStatus = "unpaid" | "paid";
+export type UserRole = "submitter" | "dispatcher" | "completer" | "finance_staff";
 
 export interface User {
   id: string;
@@ -23,4 +24,7 @@ export interface Ticket {
   dueDate: string;
   createdAt: string;
   updatedAt: string;
+  materialCost: number;
+  laborCost: number;
+  paymentStatus: PaymentStatus;
 }

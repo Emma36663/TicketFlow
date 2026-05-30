@@ -42,6 +42,7 @@ export function useRequireAuth(requiredRole?: UserRole) {
         submitter: "/submitter",
         dispatcher: "/dispatcher",
         completer: "/completer",
+        finance_staff: "/finance",
       };
       router.replace(routes[user.role]);
     }

@@ -35,6 +35,7 @@ export default function LoginPage() {
       submitter: "/submitter",
       dispatcher: "/dispatcher",
       completer: "/completer",
+      finance_staff: "/finance",
     };
     router.push(routes[user.role] || "/");
     router.refresh();
@@ -91,6 +92,7 @@ export default function LoginPage() {
             <p>提交者: zhangsan / 123456</p>
             <p>调度者: lisi / 123456</p>
             <p>完成者: wangwu / 123456</p>
+            <p>财务: zhaoliu / 123456</p>
           </div>
         </div>
       </div>

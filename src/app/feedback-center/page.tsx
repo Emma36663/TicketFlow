@@ -3,10 +3,15 @@
 import { useState, useEffect, useCallback } from "react";
 import type { Ticket } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
-import { STATUS_LABELS, STATUS_COLORS } from "@/lib/constants";
+import {
+  STATUS_LABELS,
+  PRIORITY_LABELS,
+  PRIORITY_COLORS,
+} from "@/lib/constants";
 
 export default function FeedbackPage() {
   const { user, loading } = useRequireAuth("resident");
+  const [allTickets, setAllTickets] = useState<Ticket[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [acting, setActing] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -15,8 +20,9 @@ export default function FeedbackPage() {
   const fetchTickets = useCallback(async () => {
     const res = await fetch("/api/tickets");
     if (res.ok) {
-      const all = await res.json();
-      setTickets(all.filter((t: Ticket) => t.status === "waiting_feedback"));
+      const all: Ticket[] = await res.json();
+      setAllTickets(all);
+      setTickets(all.filter((t) => t.status === "waiting_feedback"));
     }
   }, []);
 
@@ -50,6 +56,22 @@ export default function FeedbackPage() {
     fetchTickets();
   }
 
+  // ── Stats ──────────────────────────────────────────
+  const pending = tickets.length;
+  const resolved = allTickets.filter((t) => t.status === "completed").length;
+  const returned = allTickets.filter(
+    (t) => t.status === "doing" && t.satisfied === false
+  ).length;
+  const total = pending + resolved + returned;
+  const satisfactionRate =
+    total > 0 ? Math.round((resolved / total) * 100) : 0;
+
+  // ── Latest feedback ────────────────────────────────
+  const lastFeedback =
+    allTickets
+      .filter((t) => t.status === "completed" && t.feedback)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] || null;
+
   if (loading || !user) {
     return (
       <div className="flex items-center justify-center min-h-[60vh] text-muted-foreground">
@@ -59,19 +81,79 @@ export default function FeedbackPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">反馈中心</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          当前身份: {user.displayName} — 确认维修是否已完成
-        </p>
-      </div>
+    <div className="min-h-[60vh] bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-8">
+      <div className="mx-auto max-w-3xl">
+        {/* ── Header ────────────────────────────── */}
+        <div className="mb-6">
+          <div className="flex items-end justify-between">
+            <h1 className="text-[26px] font-extrabold text-slate-900 tracking-[-0.02em]">
+              反馈中心
+            </h1>
+            <div className="flex items-center gap-1.5 rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-500 shadow-sm">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+              <span>满意度 {satisfactionRate}%</span>
+            </div>
+          </div>
+          <p className="mt-1 text-[13px] text-slate-500">
+            {user.displayName} · 确认维修结果
+          </p>
+        </div>
 
-      <div>
-        <h2 className="text-lg font-semibold mb-3">等待确认 ({tickets.length})</h2>
+        {/* ── Stats ─────────────────────────────── */}
+        <div className="mb-6 grid grid-cols-3 gap-2.5">
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              待确认
+            </div>
+            <div className="mt-1 flex items-baseline gap-1">
+              <span className="text-[28px] font-extrabold text-amber-500">
+                {pending}
+              </span>
+              <span className="text-xs text-slate-400">个工单</span>
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              已解决
+            </div>
+            <div className="mt-1 flex items-baseline gap-1">
+              <span className="text-[28px] font-extrabold text-green-500">
+                {resolved}
+              </span>
+              <span className="text-xs text-slate-400">个工单</span>
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              退回
+            </div>
+            <div className="mt-1 flex items-baseline gap-1">
+              <span className="text-[28px] font-extrabold text-red-500">
+                {returned}
+              </span>
+              <span className="text-xs text-slate-400">个工单</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Section title ──────────────────────── */}
+        <div className="mb-3.5 flex items-center gap-2">
+          <div className="h-[18px] w-[3px] rounded-sm bg-blue-600" />
+          <h2 className="text-[15px] font-bold text-slate-900">
+            等待确认 ({tickets.length})
+          </h2>
+        </div>
+
+        {/* ── Ticket list ────────────────────────── */}
         {tickets.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
-            暂无待评价工单
+          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+            <div className="mb-3 text-4xl">📋</div>
+            <p className="text-sm font-medium text-slate-500">
+              暂无待评价工单
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              维修完成后，工单会出现在这里
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -89,6 +171,29 @@ export default function FeedbackPage() {
                 onUnsatisfied={() => handleFeedback(ticket.id, false)}
               />
             ))}
+          </div>
+        )}
+
+        {/* ── Last feedback ─────────────────────── */}
+        {lastFeedback && tickets.length > 0 && (
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-50 to-blue-100 text-lg">
+                📊
+              </div>
+              <div>
+                <div className="text-[13px] font-semibold text-slate-900">
+                  最近反馈
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  &ldquo;{lastFeedback.feedback}&rdquo; —{" "}
+                  {new Date(lastFeedback.updatedAt).toLocaleDateString("zh-CN")}
+                </div>
+              </div>
+            </div>
+            <span className="text-[11px] font-medium text-blue-600">
+              查看全部 &rarr;
+            </span>
           </div>
         )}
       </div>
@@ -114,57 +219,105 @@ function FeedbackCard({
   onUnsatisfied: () => void;
 }) {
   const statusLabel = STATUS_LABELS[ticket.status] || ticket.status;
-  const statusColor = STATUS_COLORS[ticket.status] || "bg-gray-100 text-gray-800";
+  const priorityLabel = PRIORITY_LABELS[ticket.priority] || ticket.priority;
+  const hasCost = ticket.materialCost > 0 || ticket.laborCost > 0;
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
-      <div className="flex items-start justify-between mb-2">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h3 className="font-semibold">{ticket.title}</h3>
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${statusColor}`}>
-              {statusLabel}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            维修员: {ticket.assignee} &nbsp;|&nbsp; 更新于: {new Date(ticket.updatedAt).toLocaleDateString("zh-CN")}
+    <div className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
+      {/* Card header */}
+      <div className="mb-3 flex items-start justify-between">
+        <div className="flex-1">
+          <h3 className="text-[15px] font-bold text-slate-900">
+            {ticket.title}
+          </h3>
+          <p className="mt-1 text-[12px] text-slate-500">
+            {ticket.assignee}
+            <span className="mx-2 text-slate-200">|</span>
+            {new Date(ticket.updatedAt).toLocaleDateString("zh-CN")}
+            {hasCost && (
+              <>
+                <span className="mx-2 text-slate-200">|</span>
+                ¥{(ticket.materialCost + ticket.laborCost).toLocaleString()}
+              </>
+            )}
           </p>
         </div>
+        <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+          <span className="inline-block h-[5px] w-[5px] rounded-full bg-amber-500" />
+          {statusLabel}
+        </span>
       </div>
 
+      {/* Tag row */}
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        <span
+          className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${PRIORITY_COLORS[ticket.priority]}`}
+        >
+          {priorityLabel}优先级
+        </span>
+        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+          {ticket.assignee}
+        </span>
+      </div>
+
+      {/* Error */}
       {error && (
-        <div className="rounded-md bg-red-50 border border-red-200 p-2 text-sm text-red-700 mb-3">
+        <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-2.5 text-[13px] text-red-700">
           {error}
         </div>
       )}
 
+      {/* Feedback textarea */}
       <textarea
-        placeholder="补充说明（选填）..."
+        placeholder="补充说明（选填）· 例如：维修速度快，师傅态度好"
         value={feedbackText}
         onChange={(e) => onFeedbackTextChange(e.target.value)}
-        className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm mb-3 min-h-[60px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+        className="mb-3 min-h-[52px] w-full resize-none rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13px] text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
       />
 
+      {/* Action buttons */}
       <div className="flex gap-3">
         <button
           type="button"
           onClick={onSatisfied}
           disabled={acting}
-          className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(37,99,235,0.25)] transition-all hover:from-blue-700 hover:to-blue-800 disabled:opacity-50"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+          <svg
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2.5}
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M20 6L9 17l-5-5"
+            />
           </svg>
-          已解决
+          确认已解决
         </button>
         <button
           type="button"
           onClick={onUnsatisfied}
           disabled={acting}
-          className="inline-flex items-center gap-1 rounded-md bg-red-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-red-600 disabled:opacity-50 transition-colors"
+          className="flex items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-500 transition-all hover:border-red-200 hover:text-red-600 disabled:opacity-50"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+          <svg
+            className="h-3.5 w-3.5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2.5}
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
           未解决
         </button>

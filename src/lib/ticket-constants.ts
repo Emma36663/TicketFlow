@@ -69,6 +69,12 @@ const PROBLEM_TYPE_LABELS: Record<string, string> = {
   other: "其他",
 };
 
+const FEEDBACK_STATS_COLORS = {
+  pending: "text-amber-500",
+  resolved: "text-green-500",
+  returned: "text-red-500",
+};
+
 export {
   ROLE_LABELS,
   ROLE_ROUTES,
@@ -79,4 +85,5 @@ export {
   STATUS_OPTIONS,
   PRIORITY_OPTIONS,
   PROBLEM_TYPE_LABELS,
+  FEEDBACK_STATS_COLORS,
 };

@@ -65,7 +65,7 @@ export function createTicket(data: Omit<Ticket, "id" | "status" | "createdAt" | 
   const now = new Date().toISOString();
   const ticket: Ticket = {
     ...data,
-    id: String(Date.now()),
+    id: `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
     status: "submitted",
     createdAt: now,
     updatedAt: now,

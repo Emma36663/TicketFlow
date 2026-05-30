@@ -30,12 +30,24 @@ const VALID_TRANSITIONS: Record<string, TicketStatus[]> = {
     dispatched: [],
     doing: [],
     done: [],
+    waiting_feedback: [],
+    completed: [],
   } as unknown as Record<string, TicketStatus[]>,
   completer: {
     submitted: [],
     dispatched: ["doing"],
-    doing: ["done"],
+    doing: ["waiting_feedback"],
     done: [],
+    waiting_feedback: [],
+    completed: [],
+  } as unknown as Record<string, TicketStatus[]>,
+  submitter: {
+    submitted: [],
+    dispatched: [],
+    doing: [],
+    done: [],
+    waiting_feedback: ["completed", "doing"],
+    completed: [],
   } as unknown as Record<string, TicketStatus[]>,
 };
 

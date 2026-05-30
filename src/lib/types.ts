@@ -1,4 +1,4 @@
-export type TicketStatus = "submitted" | "dispatched" | "doing" | "done";
+export type TicketStatus = "submitted" | "dispatched" | "doing" | "done" | "waiting_feedback" | "completed";
 export type TicketPriority = "low" | "medium" | "high";
 export type PaymentStatus = "unpaid" | "paid";
 export type UserRole = "submitter" | "dispatcher" | "completer" | "finance_staff";
@@ -27,4 +27,6 @@ export interface Ticket {
   materialCost: number;
   laborCost: number;
   paymentStatus: PaymentStatus;
+  satisfied?: boolean;
+  feedback?: string;
 }

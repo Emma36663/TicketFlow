@@ -66,9 +66,9 @@ export default function MyPage() {
 |---|---|---|
 | 住户 | `"resident"` | `/resident` |
 | 物业管理员 | `"property_manager"` | `/property-manager` |
-| 调度员 | `"dispatcher"` | `/dispatcher` |
-| 维修人员 | `"technician"` | `/technician` |
-| 财务 | `"finance_staff"` | `/finance` |
+| 调度员 | `"dispatcher"` | `/dispatch-center` |
+| 维修人员 | `"technician"` | `/technician-portal` |
+| 财务 | `"finance_staff"` | `/finance-center` |
 
 ---
 

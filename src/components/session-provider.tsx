@@ -10,6 +10,8 @@ interface SessionUser {
   username: string;
   role: UserRole;
   displayName: string;
+  room?: string;
+  phone?: string;
 }
 
 interface SessionContextValue {
@@ -41,7 +43,7 @@ export function useRequireAuth(requiredRole?: UserRole) {
       return;
     }
     if (requiredRole && user.role !== requiredRole) {
-      router.replace(ROLE_ROUTES[user.role]);
+      router.replace(ROLE_ROUTES[user.role] || "/");
     }
   }, [user, loading, requiredRole, router]);
 

@@ -48,9 +48,9 @@ function AppShell({ children }: { children: ReactNode }) {
         </Link>
         {user.role === "resident" && (
           <Link
-            href="/feedback"
+            href="/feedback-center"
             className={`transition-colors ${
-              pathname === "/feedback"
+              pathname === "/feedback-center"
                 ? "text-foreground font-medium"
                 : "text-muted-foreground hover:text-foreground"
             }`}

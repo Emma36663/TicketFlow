@@ -11,7 +11,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 export const ROLE_ROUTES: Record<UserRole, string> = {
   resident: "/resident",
   property_manager: "/property-manager",
-  dispatcher: "/dispatcher",
-  technician: "/technician",
-  finance_staff: "/finance",
+  dispatcher: "/dispatch-center",
+  technician: "/technician-portal",
+  finance_staff: "/finance-center",
 };

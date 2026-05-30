@@ -6,7 +6,7 @@ import { useRequireAuth } from "@/components/session-provider";
 import { STATUS_LABELS, STATUS_COLORS } from "@/lib/constants";
 
 export default function FeedbackPage() {
-  const { user, loading } = useRequireAuth("submitter");
+  const { user, loading } = useRequireAuth("resident");
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [acting, setActing] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});

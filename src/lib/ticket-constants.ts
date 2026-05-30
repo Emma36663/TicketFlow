@@ -60,6 +60,15 @@ const PRIORITY_OPTIONS = [
   { value: "high", label: "高" },
 ];
 
+const PROBLEM_TYPE_LABELS: Record<string, string> = {
+  water: "水管/漏水",
+  electric: "电路/照明",
+  door: "门窗/锁具",
+  elevator: "电梯",
+  hvac: "空调/暖通",
+  other: "其他",
+};
+
 export {
   ROLE_LABELS,
   ROLE_ROUTES,
@@ -69,4 +78,5 @@ export {
   PRIORITY_COLORS,
   STATUS_OPTIONS,
   PRIORITY_OPTIONS,
+  PROBLEM_TYPE_LABELS,
 };

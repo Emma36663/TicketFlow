@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { title, description, priority, dueDate } = body;
+  const { title, description, priority, dueDate, room, phone, problemType } = body;
 
   if (!title) {
     return NextResponse.json({ error: "标题不能为空" }, { status: 400 });
@@ -53,6 +53,9 @@ export async function POST(request: NextRequest) {
     materialCost: 0,
     laborCost: 0,
     paymentStatus: "unpaid",
+    room: room || user.room || "",
+    phone: phone || user.phone || "",
+    problemType: problemType || "",
   });
 
   return NextResponse.json(ticket, { status: 201 });

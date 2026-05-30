@@ -1,0 +1,36 @@
+[
+  {
+    "id": "1",
+    "title": "会议室投影仪坏了",
+    "description": "B3 会议室投影仪无法正常开机，需要维修或更换。",
+    "status": "submitted",
+    "priority": "medium",
+    "assignee": "",
+    "assigneeId": "",
+    "submitter": "张三(住户)",
+    "submitterId": "1",
+    "dueDate": "",
+    "createdAt": "2026-05-23T10:00:00.000Z",
+    "updatedAt": "2026-05-23T10:00:00.000Z",
+    "materialCost": 0,
+    "laborCost": 0,
+    "paymentStatus": "unpaid"
+  },
+  {
+    "id": "2",
+    "title": "VPN 连接超时",
+    "description": "远程办公时 VPN 频繁断连，影响正常工作。",
+    "status": "dispatched",
+    "priority": "high",
+    "assignee": "赵六(维修人员)",
+    "assigneeId": "4",
+    "submitter": "张三(住户)",
+    "submitterId": "1",
+    "dueDate": "2026-05-25",
+    "createdAt": "2026-05-22T09:00:00.000Z",
+    "updatedAt": "2026-05-22T11:00:00.000Z",
+    "materialCost": 0,
+    "laborCost": 0,
+    "paymentStatus": "unpaid"
+  }
+]

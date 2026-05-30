@@ -1,7 +1,7 @@
 "use client";
 
 import type { Ticket, TicketPriority } from "@/lib/types";
-import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS } from "@/lib/ticket-constants";
+import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS, PROBLEM_TYPE_LABELS } from "@/lib/ticket-constants";
 
 interface TicketCardProps {
   ticket: Ticket;
@@ -22,6 +22,11 @@ export function TicketCard({ ticket, actions }: TicketCardProps) {
           )}
         </div>
         <div className="flex gap-2 shrink-0">
+          {ticket.problemType && (
+            <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-purple-50 text-purple-700">
+              {PROBLEM_TYPE_LABELS[ticket.problemType] || ticket.problemType}
+            </span>
+          )}
           <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[ticket.status]}`}>
             {STATUS_LABELS[ticket.status]}
           </span>
@@ -34,6 +39,7 @@ export function TicketCard({ ticket, actions }: TicketCardProps) {
       <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
         <div className="flex gap-4">
           <span>提交者: {ticket.submitter}</span>
+          {ticket.room && <span>房号: {ticket.room}</span>}
           {ticket.assignee && <span>指派给: {ticket.assignee}</span>}
           {ticket.dueDate && (
             <span className={isOverdue ? "text-red-600 font-medium" : ""}>

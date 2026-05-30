@@ -6,12 +6,16 @@ export type UserRole =
   | "technician"
   | "finance_staff";
 
+export type ProblemType = "water" | "electric" | "door" | "elevator" | "hvac" | "other";
+
 export interface User {
   id: string;
   username: string;
   password: string;
   role: UserRole;
   displayName: string;
+  room?: string;
+  phone?: string;
 }
 
 // ── Ticket Types ──────────────────────────────────────────
@@ -37,6 +41,9 @@ export interface Ticket {
   paymentStatus: PaymentStatus;
   satisfied?: boolean;
   feedback?: string;
+  room?: string;
+  phone?: string;
+  problemType?: string;
 }
 
 // ── Asset Types ─────────────────────────────────────────────

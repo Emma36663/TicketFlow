@@ -1,0 +1,17 @@
+import type { UserRole } from "./types";
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  resident: "住户",
+  property_manager: "物业管理员",
+  dispatcher: "调度员",
+  technician: "维修人员",
+  finance_staff: "财务",
+};
+
+export const ROLE_ROUTES: Record<UserRole, string> = {
+  resident: "/resident",
+  property_manager: "/property-manager",
+  dispatcher: "/dispatcher",
+  technician: "/technician",
+  finance_staff: "/finance",
+};

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTickets, updateTicket } from "@/lib/data";
+import { getTickets, updateTicket } from "@/lib/ticket-data";
 import { getUserById } from "@/lib/user-data";
 import type { TicketStatus, UserRole } from "@/lib/types";
 

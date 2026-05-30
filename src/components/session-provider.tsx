@@ -3,6 +3,7 @@
 import { useEffect, useState, createContext, useContext, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import type { UserRole } from "@/lib/types";
+import { ROLE_ROUTES } from "@/lib/role-config";
 
 interface SessionUser {
   id: string;
@@ -38,14 +39,7 @@ export function useRequireAuth(requiredRole?: UserRole) {
       return;
     }
     if (requiredRole && user.role !== requiredRole) {
-      const routes: Record<string, string> = {
-        resident: "/resident",
-        property_manager: "/property-manager",
-        dispatcher: "/dispatcher",
-        technician: "/technician",
-        finance_staff: "/finance",
-      };
-      router.replace(routes[user.role] || "/");
+      router.replace(ROLE_ROUTES[user.role]);
     }
   }, [user, loading, requiredRole, router]);
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ROLE_LABELS, ROLE_ROUTES } from "@/lib/role-config";
 
 const ROLES = [
   { value: "resident", label: "住户" },
@@ -11,14 +12,6 @@ const ROLES = [
   { value: "technician", label: "维修人员" },
   { value: "finance_staff", label: "财务" },
 ];
-
-const ROLE_ROUTES: Record<string, string> = {
-  resident: "/resident",
-  property_manager: "/property-manager",
-  dispatcher: "/dispatcher",
-  technician: "/technician",
-  finance_staff: "/finance",
-};
 
 export default function LoginPage() {
   const router = useRouter();

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SessionProvider, useSession } from "@/components/session-provider";
+import { ROLE_LABELS, ROLE_ROUTES } from "@/lib/role-config";
 
 function AppShell({ children }: { children: ReactNode }) {
   const { user, loading, logout } = useSession();
@@ -18,26 +19,9 @@ function AppShell({ children }: { children: ReactNode }) {
     return <div className="flex items-center justify-center min-h-[80vh] text-muted-foreground">加载中...</div>;
   }
 
-  const ROLE_LABELS: Record<string, string> = {
-    resident: "住户",
-    property_manager: "物业管理员",
-    dispatcher: "调度员",
-    technician: "维修人员",
-    finance_staff: "财务",
-  };
-
   if (!user) {
     return <>{children}</>;
   }
-
-  const navItems: Record<string, string> = {
-    resident: "/resident",
-    property_manager: "/property-manager",
-    dispatcher: "/dispatcher",
-    technician: "/technician",
-    finance_staff: "/finance",
-    feedback: "/feedback",
-  };
 
   return (
     <>
@@ -53,9 +37,9 @@ function AppShell({ children }: { children: ReactNode }) {
           工单中心
         </Link>
         <Link
-          href={navItems[user.role]}
+          href={ROLE_ROUTES[user.role]}
           className={`transition-colors ${
-            pathname === navItems[user.role]
+            pathname === ROLE_ROUTES[user.role]
               ? "text-foreground font-medium"
               : "text-muted-foreground hover:text-foreground"
           }`}

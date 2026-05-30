@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "@/components/session-provider";
+import { ROLE_ROUTES } from "@/lib/role-config";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -11,14 +12,7 @@ export default function HomePage() {
   useEffect(() => {
     if (loading) return;
     if (user) {
-      const routes: Record<string, string> = {
-        resident: "/resident",
-        property_manager: "/property-manager",
-        dispatcher: "/dispatcher",
-        technician: "/technician",
-        finance_staff: "/finance",
-      };
-      router.replace(routes[user.role] || "/");
+      router.replace(ROLE_ROUTES[user.role] || "/");
     } else {
       router.replace("/login");
     }

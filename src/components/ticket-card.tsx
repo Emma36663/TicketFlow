@@ -1,7 +1,7 @@
 "use client";
 
 import type { Ticket, TicketPriority } from "@/lib/types";
-import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS } from "@/lib/constants";
+import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS } from "@/lib/ticket-constants";
 
 interface TicketCardProps {
   ticket: Ticket;

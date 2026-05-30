@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTickets, createTicket } from "@/lib/data";
+import { getTickets, createTicket } from "@/lib/ticket-data";
 import { getUserById } from "@/lib/user-data";
 
 export async function GET(request: NextRequest) {

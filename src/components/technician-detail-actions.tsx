@@ -6,9 +6,10 @@ import type { Ticket } from "@/lib/types";
 
 interface Props {
   ticket: Ticket;
+  displayName: string;
 }
 
-export default function TechnicianDetailActions({ ticket }: Props) {
+export default function TechnicianDetailActions({ ticket, displayName }: Props) {
   const [materialCost, setMaterialCost] = useState(String(ticket.materialCost ?? 0));
   const [laborCost, setLaborCost] = useState(String(ticket.laborCost ?? 0));
   const [noteText, setNoteText] = useState("");
@@ -60,7 +61,7 @@ export default function TechnicianDetailActions({ ticket }: Props) {
     }
     setLoading(true);
     try {
-      const note = { author: "技工", text: noteText.trim(), createdAt: new Date().toISOString() };
+      const note = { author: displayName, text: noteText.trim(), createdAt: new Date().toISOString() };
       const res = await fetch(`/api/tickets/${ticket.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -101,34 +102,73 @@ export default function TechnicianDetailActions({ ticket }: Props) {
     }
   }
 
+  const isDone = ticket.status === "done";
+
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col sm:flex-row gap-2">
-        <div className="flex gap-2 items-center">
-          <label className="text-sm">材料费用</label>
-          <input className="input" value={materialCost} onChange={(e) => setMaterialCost(e.target.value)} />
+      {!isDone && (
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex items-center gap-2">
+            <label className="text-sm">材料费用</label>
+            <input
+              className="w-24 rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              value={materialCost}
+              onChange={(e) => setMaterialCost(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-sm">人工费用</label>
+            <input
+              className="w-24 rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              value={laborCost}
+              onChange={(e) => setLaborCost(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              className="inline-flex items-center rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50 transition-colors"
+              disabled={loading}
+              onClick={saveCosts}
+            >
+              保存费用
+            </button>
+            {ticket.status === "doing" && (
+              <button
+                className="inline-flex items-center rounded-md bg-green-500 px-4 py-2 text-sm font-medium text-white hover:bg-green-600 disabled:opacity-50 transition-colors"
+                disabled={loading}
+                onClick={finish}
+              >
+                标记完成
+              </button>
+            )}
+          </div>
         </div>
-        <div className="flex gap-2 items-center">
-          <label className="text-sm">人工费用</label>
-          <input className="input" value={laborCost} onChange={(e) => setLaborCost(e.target.value)} />
-        </div>
-        <div className="flex gap-2">
-          <button className="btn" disabled={loading} onClick={saveCosts}>
-            保存费用
-          </button>
-          <button className="btn btn-primary" disabled={loading} onClick={finish}>
-            标记完成
-          </button>
-        </div>
-      </div>
+      )}
 
-      <div className="mt-2">
-        <label className="block text-sm mb-1">添加记录</label>
-        <div className="flex gap-2">
-          <input className="input flex-1" value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="填写维修记录或备注" />
-          <button className="btn" disabled={loading} onClick={addNote}>添加记录</button>
+      {!isDone && (
+        <div className="mt-2">
+          <label className="mb-1 block text-sm">添加记录</label>
+          <div className="flex gap-2">
+            <input
+              className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              placeholder="填写维修记录或备注"
+            />
+            <button
+              className="inline-flex items-center rounded-md border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50 transition-colors"
+              disabled={loading}
+              onClick={addNote}
+            >
+              添加记录
+            </button>
+          </div>
         </div>
-      </div>
+      )}
+
+      {isDone && (
+        <p className="text-sm text-muted-foreground">工单已完成，费用和记录不可修改。</p>
+      )}
     </div>
   );
 }

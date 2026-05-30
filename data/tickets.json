@@ -11,13 +11,16 @@
     "submitterId": "1",
     "dueDate": "",
     "createdAt": "2026-05-23T10:00:00.000Z",
-    "updatedAt": "2026-05-23T10:00:00.000Z"
+    "updatedAt": "2026-05-23T10:00:00.000Z",
+    "materialCost": 0,
+    "laborCost": 0,
+    "notes": []
   },
   {
     "id": "2",
     "title": "VPN 连接超时",
     "description": "远程办公时 VPN 频繁断连，影响正常工作。",
-    "status": "dispatched",
+    "status": "done",
     "priority": "high",
     "assignee": "王五",
     "assigneeId": "3",
@@ -25,20 +28,32 @@
     "submitterId": "1",
     "dueDate": "2026-05-25",
     "createdAt": "2026-05-22T09:00:00.000Z",
-    "updatedAt": "2026-05-22T11:00:00.000Z"
+    "updatedAt": "2026-05-30T07:57:43.919Z",
+    "materialCost": 0,
+    "laborCost": 0,
+    "notes": [
+      {
+        "author": "李四",
+        "text": "已排查网络，需更换路由器。",
+        "createdAt": "2026-05-22T10:00:00.000Z"
+      }
+    ]
   },
   {
-    "title": "test",
-    "description": "11111",
-    "submitter": "张三",
-    "submitterId": "1",
+    "id": "3",
+    "title": "空调不制冷",
+    "description": "5楼东区空调制热正常但不制冷，室温偏高影响办公。",
+    "status": "done",
     "priority": "medium",
     "assignee": "王五",
     "assigneeId": "3",
-    "dueDate": "",
-    "id": "1779523237020",
-    "status": "done",
-    "createdAt": "2026-05-23T08:00:37.020Z",
-    "updatedAt": "2026-05-23T08:02:12.963Z"
+    "submitter": "张三",
+    "submitterId": "1",
+    "dueDate": "2026-06-01",
+    "createdAt": "2026-05-28T14:00:00.000Z",
+    "updatedAt": "2026-05-30T07:55:43.017Z",
+    "materialCost": 0,
+    "laborCost": 0,
+    "notes": []
   }
 ]

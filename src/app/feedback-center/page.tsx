@@ -81,7 +81,7 @@ export default function FeedbackPage() {
   }
 
   return (
-    <div className="min-h-[60vh] bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-8">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-8">
       <div className="mx-auto max-w-3xl">
         {/* ── Header ────────────────────────────── */}
         <div className="mb-6">

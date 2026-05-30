@@ -70,7 +70,8 @@ describe("Module 6 — Feedback Center", () => {
     await waitFor(() => expect(screen.getByText("已解决")).toBeInTheDocument());
     await userEvent.setup().click(screen.getByText("已解决"));
 
-    expect(fetch).toHaveBeenCalledWith(
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
       expect.stringMatching(/\/api\/tickets\/1$/),
       expect.objectContaining({ method: "PATCH" })
     );

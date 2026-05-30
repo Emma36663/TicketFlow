@@ -1,7 +1,0 @@
-{"type":"server-started","port":52853,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:52853","screen_dir":"/Users/emmajiang/TicketFlow/work-1/.superpowers/brainstorm/51693-1780124146/content","state_dir":"/Users/emmajiang/TicketFlow/work-1/.superpowers/brainstorm/51693-1780124146/state"}
-{"type":"screen-added","file":"/Users/emmajiang/TicketFlow/work-1/.superpowers/brainstorm/51693-1780124146/content/current-design.html"}
-{"source":"user-event","type":"click","text":"B\n    \n      色彩与氛围\n      更柔和的配色、渐变、图标、情感化设计","choice":"colors","id":null,"timestamp":1780124276968}
-{"source":"user-event","type":"click","text":"B\n    \n      色彩与氛围\n      更柔和的配色、渐变、图标、情感化设计","choice":"colors","id":null,"timestamp":1780124279065}
-{"type":"screen-added","file":"/Users/emmajiang/TicketFlow/work-1/.superpowers/brainstorm/51693-1780124146/content/color-styles.html"}
-{"type":"screen-added","file":"/Users/emmajiang/TicketFlow/work-1/.superpowers/brainstorm/51693-1780124146/content/professional-v2.html"}
-{"type":"server-stopped","reason":"idle timeout"}

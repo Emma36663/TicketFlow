@@ -3,6 +3,8 @@ import { getTickets, updateTicket } from "@/lib/data";
 import { getUserById } from "@/lib/user-data";
 import type { TicketStatus } from "@/lib/types";
 
+type RoleTransitionMap = Record<TicketStatus, TicketStatus[]>;
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -24,19 +26,19 @@ export async function GET(
   return NextResponse.json(ticket);
 }
 
-const VALID_TRANSITIONS: Record<string, TicketStatus[]> = {
+const VALID_TRANSITIONS: Record<"dispatcher" | "completer", RoleTransitionMap> = {
   dispatcher: {
     submitted: ["dispatched"],
     dispatched: [],
     doing: [],
     done: [],
-  } as unknown as Record<string, TicketStatus[]>,
+  },
   completer: {
     submitted: [],
     dispatched: ["doing"],
     doing: ["done"],
     done: [],
-  } as unknown as Record<string, TicketStatus[]>,
+  },
 };
 
 export async function PATCH(
@@ -62,7 +64,7 @@ export async function PATCH(
 
   // If trying to change status, enforce rules
   if (body.status && body.status !== ticket.status) {
-    const roleTransitions = VALID_TRANSITIONS[user.role];
+    const roleTransitions = VALID_TRANSITIONS[user.role as "dispatcher" | "completer"];
     if (!roleTransitions) {
       return NextResponse.json({ error: "你没有权限修改状态" }, { status: 403 });
     }

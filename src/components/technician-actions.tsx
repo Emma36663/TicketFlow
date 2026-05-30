@@ -26,7 +26,7 @@ export default function TechnicianActions({ ticket }: Props) {
       } else {
         router.refresh();
       }
-    } catch (e) {
+    } catch {
       alert("网络错误");
     } finally {
       setLoading(false);

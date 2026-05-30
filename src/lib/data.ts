@@ -62,7 +62,10 @@ export function getTicketById(id: string): Ticket | undefined {
   return getTickets().find((t) => t.id === id);
 }
 
-export function createTicket(data: Omit<Ticket, "id" | "status" | "createdAt" | "updatedAt">): Ticket {
+export function createTicket(
+  data: Omit<Ticket, "id" | "status" | "createdAt" | "updatedAt"> &
+    Partial<Pick<Ticket, "materialCost" | "laborCost" | "notes">>
+): Ticket {
   const tickets = getTickets();
   const now = new Date().toISOString();
   const ticket: Ticket = {
@@ -71,9 +74,9 @@ export function createTicket(data: Omit<Ticket, "id" | "status" | "createdAt" | 
     status: "submitted",
     createdAt: now,
     updatedAt: now,
-    materialCost: (data as any).materialCost ?? 0,
-    laborCost: (data as any).laborCost ?? 0,
-    notes: (data as any).notes ?? [],
+    materialCost: data.materialCost ?? 0,
+    laborCost: data.laborCost ?? 0,
+    notes: data.notes ?? [],
   };
   tickets.push(ticket);
   writeFileSync(DATA_FILE, JSON.stringify(tickets, null, 2), "utf-8");

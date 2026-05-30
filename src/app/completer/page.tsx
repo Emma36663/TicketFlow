@@ -17,7 +17,9 @@ export default function CompleterPage() {
   }, []);
 
   useEffect(() => {
-    if (user) fetchTickets();
+    if (user) {
+      void Promise.resolve().then(fetchTickets);
+    }
   }, [user, fetchTickets]);
 
   async function handleAction(ticketId: string, newStatus: string) {

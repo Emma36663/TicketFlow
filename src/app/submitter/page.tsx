@@ -17,7 +17,9 @@ export default function SubmitterPage() {
   }, []);
 
   useEffect(() => {
-    if (user) fetchTickets();
+    if (user) {
+      void Promise.resolve().then(fetchTickets);
+    }
   }, [user, fetchTickets]);
 
   async function handleSubmit(data: { title: string; description: string; priority: TicketPriority; dueDate: string }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import type { Ticket, TicketPriority, User } from "@/lib/types";
+import type { Ticket, TicketPriority } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
 import { TicketCard } from "@/components/ticket-card";
 
@@ -43,8 +43,10 @@ export default function DispatcherPage() {
 
   useEffect(() => {
     if (user) {
-      fetchTickets();
-      fetchCompleters();
+      void Promise.resolve().then(() => {
+        fetchTickets();
+        fetchCompleters();
+      });
     }
   }, [user, fetchTickets, fetchCompleters]);
 

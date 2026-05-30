@@ -69,7 +69,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    fetchSession();
+    void Promise.resolve().then(fetchSession);
   }, [fetchSession]);
 
   const logout = useCallback(async () => {

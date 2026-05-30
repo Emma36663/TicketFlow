@@ -46,7 +46,7 @@ export default function TechnicianDetailActions({ ticket }: Props) {
       } else {
         router.refresh();
       }
-    } catch (e) {
+    } catch {
       alert("网络错误");
     } finally {
       setLoading(false);
@@ -73,7 +73,7 @@ export default function TechnicianDetailActions({ ticket }: Props) {
         setNoteText("");
         router.refresh();
       }
-    } catch (e) {
+    } catch {
       alert("网络错误");
     } finally {
       setLoading(false);
@@ -94,7 +94,7 @@ export default function TechnicianDetailActions({ ticket }: Props) {
       } else {
         router.refresh();
       }
-    } catch (e) {
+    } catch {
       alert("网络错误");
     } finally {
       setLoading(false);

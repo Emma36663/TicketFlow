@@ -29,13 +29,15 @@ constraints:
   - "禁止引入未要求的新功能"
   - "每次 Change 必须在 changes/ 目录下独立管理"
 
-# ── Proposals 规范 ────────────────────────────────────────
-proposals:
+# ── Proposal 规范 ─────────────────────────────────────────
+proposal:
   required_sections:
     - goal
     - scope
     - out_of_scope
     - acceptance_criteria
+    - design_notes
+    - tasks
   template: |
     # Change: <title>
 
@@ -51,76 +53,21 @@ proposals:
     ## Acceptance Criteria
     - [ ] ...
 
+    ## Design Notes
+    ...
+
+    ## Tasks
+    - [ ] ...
+
 # ── Specs 规范 ────────────────────────────────────────────
 specs:
-  required_sections:
-    - overview
-    - data_models
-    - pages
-    - workflows
   categories:
     - data_models
     - pages
     - workflows
   naming: "<module>/<category>.md"
-  template: |
-    # Spec: <module>/<category>
-
-    ## Overview
-    ...
-
-    ## Data Models
-    - ...
-
-    ## Pages
-    - ...
-
-    ## Workflows
-    - ...
-
-# ── Design 规范 ───────────────────────────────────────────
-design:
-  required_sections:
-    - architecture
-    - component_tree
-    - data_flow
-    - state_management
-  template: |
-    # Design: <title>
-
-    ## Architecture
-    ...
-
-    ## Component Tree
-    - ...
-
-    ## Data Flow
-    ...
-
-    ## State Management
-    ...
-
-# ── Task 规范 ─────────────────────────────────────────────
-task:
-  required_sections:
-    - task_list
-    - dependencies
-    - priorities
-  template: |
-    # Tasks: <title>
-
-    ## Task List
-    - [ ] ...
-
-    ## Dependencies
-    - ...
-
-    ## Priorities
-    - ...
-
-# ── 归档规则 ──────────────────────────────────────────────
-archive_rule: >
-  Change 完成后，proposals/specs/design/tasks 归档至 specs/<module>/
+  archive_rule: >
+    Change 完成后，proposal/design/tasks 归档至 specs/<module>/
 
 # ── 模块清单 ──────────────────────────────────────────────
 modules:

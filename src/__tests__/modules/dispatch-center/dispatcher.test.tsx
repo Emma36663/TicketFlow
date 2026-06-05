@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { ToastProvider } from "@/components/toast";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -26,9 +27,9 @@ describe("Module 4 — Dispatch Center", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => [] } as Response)     // tickets
       .mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);    // completers
 
-    const { default: Page } = await import("@/app/dispatcher/page");
-    render(<Page />);
-    await waitFor(() => expect(screen.getByText("调度者工作台")).toBeInTheDocument());
+    const { default: Page } = await import("@/app/dispatch-center/page");
+    render(<ToastProvider><Page /></ToastProvider>);
+    await waitFor(() => expect(screen.getByText("调度员工作台")).toBeInTheDocument());
   });
 
   it("shows empty state for no pending tickets", async () => {
@@ -36,8 +37,8 @@ describe("Module 4 — Dispatch Center", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => [] } as Response)
       .mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
 
-    const { default: Page } = await import("@/app/dispatcher/page");
-    render(<Page />);
+    const { default: Page } = await import("@/app/dispatch-center/page");
+    render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => expect(screen.getByText("没有待调度的工单")).toBeInTheDocument());
   });
 
@@ -53,8 +54,8 @@ describe("Module 4 — Dispatch Center", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response)
       .mockResolvedValueOnce({ ok: true, json: async () => completers } as Response);
 
-    const { default: Page } = await import("@/app/dispatcher/page");
-    render(<Page />);
+    const { default: Page } = await import("@/app/dispatch-center/page");
+    render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => {
       expect(screen.getByText("空调不制冷")).toBeInTheDocument();
       expect(screen.getByText("调度")).toBeInTheDocument();

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ToastProvider } from "@/components/toast";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -25,14 +26,14 @@ describe("Module 6 — Feedback Center", () => {
   it("renders page title", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
     const { default: Page } = await import("@/app/feedback-center/page");
-    render(<Page />);
+    render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => expect(screen.getByText("反馈中心")).toBeInTheDocument());
   });
 
   it("shows empty state when no tickets awaiting feedback", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
     const { default: Page } = await import("@/app/feedback-center/page");
-    render(<Page />);
+    render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => expect(screen.getByText("暂无待评价工单")).toBeInTheDocument());
   });
 
@@ -45,7 +46,7 @@ describe("Module 6 — Feedback Center", () => {
     }];
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
     const { default: Page } = await import("@/app/feedback-center/page");
-    render(<Page />);
+    render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => {
       expect(screen.getByText("修理完成")).toBeInTheDocument();
       expect(screen.getByText("已解决")).toBeInTheDocument();
@@ -65,10 +66,10 @@ describe("Module 6 — Feedback Center", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({}), headers: new Headers() } as Response);
 
     const { default: Page } = await import("@/app/feedback-center/page");
-    render(<Page />);
+    render(<ToastProvider><Page /></ToastProvider>);
 
-    await waitFor(() => expect(screen.getByText("已解决")).toBeInTheDocument());
-    await userEvent.setup().click(screen.getByText("已解决"));
+    await waitFor(() => expect(screen.getByText("未解决")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByRole("button", { name: "确认已解决" }));
 
     expect(fetch).toHaveBeenNthCalledWith(
       2,

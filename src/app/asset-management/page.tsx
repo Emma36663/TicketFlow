@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRequireAuth } from "@/components/session-provider";
+import { useToast } from "@/components/toast";
 import { AssetCard } from "@/components/asset-card";
 import { AssetActions } from "@/components/asset-actions";
 import { AssetForm } from "@/components/asset-form";
@@ -14,6 +15,7 @@ import type { Asset } from "@/lib/types";
 
 export default function AssetManagementPage() {
   const { user, loading } = useRequireAuth("property_manager");
+  const toast = useToast();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
@@ -33,6 +35,7 @@ export default function AssetManagementPage() {
 
   useEffect(() => {
     if (!loading && user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
       fetchAssets();
     }
   }, [loading, user, fetchAssets]);
@@ -66,7 +69,10 @@ export default function AssetManagementPage() {
       body: JSON.stringify(patch),
     });
     if (res.ok) {
+      toast.info("资产状态已更新");
       fetchAssets();
+    } else {
+      toast.error("状态更新失败");
     }
   }
 
@@ -74,7 +80,10 @@ export default function AssetManagementPage() {
     if (!confirm("确认删除该资产？")) return;
     const res = await fetch(`/api/assets/${id}`, { method: "DELETE" });
     if (res.ok) {
+      toast.info("资产已删除");
       fetchAssets();
+    } else {
+      toast.error("删除失败");
     }
   }
 
@@ -92,10 +101,12 @@ export default function AssetManagementPage() {
       body: JSON.stringify(data),
     });
     if (res.ok) {
+      toast.success("资产创建成功");
       fetchAssets();
     } else {
       const result = await res.json();
       setFormError(result.error || "创建失败");
+      toast.error(result.error || "创建失败");
     }
   }
 

@@ -3,10 +3,12 @@
 import { useState, useEffect, useCallback } from "react";
 import type { Ticket } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
+import { useToast } from "@/components/toast";
 import { TicketCard } from "@/components/ticket-card";
 
 export default function TechnicianPage() {
   const { user, loading } = useRequireAuth("technician");
+  const toast = useToast();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [acting, setActing] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -19,7 +21,10 @@ export default function TechnicianPage() {
   }, []);
 
   useEffect(() => {
-    if (user) fetchTickets();
+    if (user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
+      fetchTickets();
+    }
   }, [user, fetchTickets]);
 
   async function handleAction(ticketId: string, newStatus: string) {
@@ -42,6 +47,13 @@ export default function TechnicianPage() {
     if (!res.ok) {
       const data = await res.json();
       setErrors((e) => ({ ...e, [ticketId]: data.error || "操作失败" }));
+      toast.error(data.error || "操作失败");
+    } else {
+      if (newStatus === "waiting_feedback") {
+        toast.success("工单已完成，等待住户确认");
+      } else if (newStatus === "doing") {
+        toast.info("维修已开始");
+      }
     }
 
     setActing(null);

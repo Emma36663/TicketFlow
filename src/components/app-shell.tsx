@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SessionProvider, useSession } from "@/components/session-provider";
+import { ToastProvider } from "@/components/toast";
 import { ROLE_LABELS, ROLE_ROUTES } from "@/lib/role-config";
 
 function AppShell({ children }: { children: ReactNode }) {
@@ -12,6 +13,7 @@ function AppShell({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync client mount flag
     setMounted(true);
   }, []);
 
@@ -81,7 +83,9 @@ function AppShell({ children }: { children: ReactNode }) {
 export default function ClientLayout({ children }: { children: ReactNode }) {
   return (
     <SessionProvider>
-      <AppShell>{children}</AppShell>
+      <ToastProvider>
+        <AppShell>{children}</AppShell>
+      </ToastProvider>
     </SessionProvider>
   );
 }

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import type { Ticket, TicketPriority } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
+import { useToast } from "@/components/toast";
 import { TicketCard } from "@/components/ticket-card";
 
 interface TechnicianOption {
@@ -12,6 +13,7 @@ interface TechnicianOption {
 
 export default function DispatcherPage() {
   const { user, loading } = useRequireAuth("dispatcher");
+  const toast = useToast();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [technicians, setTechnicians] = useState<TechnicianOption[]>([]);
   const [dispatching, setDispatching] = useState<string | null>(null);
@@ -43,7 +45,9 @@ export default function DispatcherPage() {
 
   useEffect(() => {
     if (user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
       fetchTickets();
+       
       fetchTechnicians();
     }
   }, [user, fetchTickets, fetchTechnicians]);
@@ -68,9 +72,14 @@ export default function DispatcherPage() {
       }),
     });
 
+    const assigneeName = technicians.find((c) => c.id === form.assigneeId)?.displayName || "";
+
     if (!res.ok) {
       const body = await res.json();
       setErrors((e) => ({ ...e, [ticketId]: body.error || "调度失败" }));
+      toast.error(body.error || "调度失败");
+    } else {
+      toast.success(`已指派给${assigneeName}`);
     }
 
     setDispatching(null);

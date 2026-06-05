@@ -3,9 +3,11 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import type { Ticket } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
+import { useToast } from "@/components/toast";
 
 export default function FinancePage() {
   const { user, loading } = useRequireAuth("finance_staff");
+  const toast = useToast();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [error, setError] = useState("");
   const [acting, setActing] = useState<string | null>(null);
@@ -20,7 +22,10 @@ export default function FinancePage() {
   }, []);
 
   useEffect(() => {
-    if (user) fetchTickets();
+    if (user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
+      fetchTickets();
+    }
   }, [user, fetchTickets]);
 
   // 显示待评价和已确认的工单（维修人员已上报费用）
@@ -70,7 +75,12 @@ export default function FinancePage() {
     if (!res.ok) {
       const data = await res.json();
       setError(data.error || "操作失败");
+      toast.error(data.error || "操作失败");
+      setActing(null);
+      fetchTickets();
+      return;
     }
+    toast.success("工单已标记为已支付");
     setActing(null);
     fetchTickets();
   }

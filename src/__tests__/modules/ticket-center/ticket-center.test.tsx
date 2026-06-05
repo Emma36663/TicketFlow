@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { ToastProvider } from "@/components/toast";
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -27,7 +28,7 @@ describe("Module 3 — Ticket Center", () => {
   it("renders page with title and nav links", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
     const { default: Page } = await import("@/app/ticket-center/page");
-    render(<Page />);
+    render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => {
       expect(screen.getByText("工单中心")).toBeInTheDocument();
       expect(screen.getByText("调度中心")).toBeInTheDocument();
@@ -44,21 +45,21 @@ describe("Module 3 — Ticket Center", () => {
     }];
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
     const { default: Page } = await import("@/app/ticket-center/page");
-    render(<Page />);
+    render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => expect(screen.getByText("VPN连接超时")).toBeInTheDocument());
   });
 
   it("shows empty state for no matches", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
     const { default: Page } = await import("@/app/ticket-center/page");
-    render(<Page />);
+    render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => expect(screen.getByText("暂无匹配的工单")).toBeInTheDocument());
   });
 
   it("shows result count", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
     const { default: Page } = await import("@/app/ticket-center/page");
-    render(<Page />);
+    render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => expect(screen.getByText(/0 \/ 0/)).toBeInTheDocument());
   });
 });

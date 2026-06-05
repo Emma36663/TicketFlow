@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import Link from "next/link";
 import type { Ticket, TicketPriority, TicketStatus } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
 import { useToast } from "@/components/toast";
@@ -187,7 +188,7 @@ export default function ResidentPage() {
                               )}
                               {ticket.status === "waiting_feedback" && (
                                 <div className="flex justify-end">
-                                  <a
+                                  <Link
                                     href="/feedback-center"
                                     className="inline-flex items-center gap-1 rounded-md bg-blue-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-blue-600 transition-colors"
                                   >
@@ -195,7 +196,7 @@ export default function ResidentPage() {
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                       <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                                     </svg>
-                                  </a>
+                                  </Link>
                                 </div>
                               )}
                             </>

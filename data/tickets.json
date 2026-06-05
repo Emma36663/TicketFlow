@@ -75,5 +75,25 @@
     "createdAt": "2026-05-30T07:28:48.982Z",
     "updatedAt": "2026-05-30T07:32:19.380Z",
     "satisfied": true
+  },
+  {
+    "title": "其他 - B-203",
+    "description": "很烦",
+    "submitter": "张三(住户)",
+    "submitterId": "1",
+    "priority": "medium",
+    "assignee": "",
+    "assigneeId": "",
+    "dueDate": "",
+    "materialCost": 0,
+    "laborCost": 0,
+    "paymentStatus": "unpaid",
+    "room": "B-203",
+    "phone": "88888",
+    "problemType": "other",
+    "id": "1780645081760_i3j4f7l",
+    "status": "submitted",
+    "createdAt": "2026-06-05T07:38:01.760Z",
+    "updatedAt": "2026-06-05T07:38:01.760Z"
   }
 ]

@@ -36,13 +36,13 @@ const VALID_TRANSITIONS: Partial<Record<UserRole, Partial<Record<TicketStatus, T
   technician: {
     submitted: [],
     dispatched: ["doing"],
-    doing: ["waiting_feedback"],
+    doing: ["waiting_feedback", "dispatched"],
     done: [],
     waiting_feedback: [],
     completed: [],
   },
   resident: {
-    submitted: [],
+    submitted: ["cancelled"],
     dispatched: [],
     doing: [],
     done: [],

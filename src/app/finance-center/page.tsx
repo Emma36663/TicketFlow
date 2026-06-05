@@ -16,6 +16,13 @@ export default function FinancePage() {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   });
 
+  // 单笔支付确认弹窗
+  const [confirmSingleId, setConfirmSingleId] = useState<string | null>(null);
+  // 批量支付确认弹窗
+  const [confirmBatchOpen, setConfirmBatchOpen] = useState(false);
+  // 内联展开详情
+  const [expandedTickets, setExpandedTickets] = useState<Set<string>>(new Set());
+
   const fetchTickets = useCallback(async () => {
     const res = await fetch("/api/tickets");
     if (res.ok) setTickets(await res.json());
@@ -43,6 +50,18 @@ export default function FinancePage() {
       return month === selectedMonth;
     });
   }, [doneTickets, selectedMonth]);
+
+  // 未支付工单列表（用于批量操作）
+  const unpaidTickets = useMemo(
+    () => monthlyTickets.filter((t) => t.paymentStatus === "unpaid"),
+    [monthlyTickets]
+  );
+
+  // 未支付总额
+  const unpaidTotalAmount = useMemo(
+    () => unpaidTickets.reduce((sum, t) => sum + (t.materialCost || 0) + (t.laborCost || 0), 0),
+    [unpaidTickets]
+  );
 
   // 月度汇总
   const summary = useMemo(() => {
@@ -80,9 +99,61 @@ export default function FinancePage() {
       fetchTickets();
       return;
     }
-    toast.success("工单已标记为已支付");
+    toast.success(`工单 #${ticketId} 已标记为已支付`);
     setActing(null);
     fetchTickets();
+  }
+
+  // 批量标记全部已支付
+  async function handleBatchMarkPaid() {
+    setConfirmBatchOpen(false);
+    setError("");
+    let successCount = 0;
+    let failCount = 0;
+
+    for (const ticket of unpaidTickets) {
+      setActing(ticket.id);
+      try {
+        const res = await fetch(`/api/tickets/${ticket.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentStatus: "paid" }),
+        });
+        if (res.ok) {
+          successCount++;
+        } else {
+          const data = await res.json();
+          toast.error(`工单 #${ticket.id} 操作失败: ${data.error || "未知错误"}`);
+          failCount++;
+        }
+      } catch {
+        toast.error(`工单 #${ticket.id} 网络错误`);
+        failCount++;
+      }
+    }
+
+    setActing(null);
+    if (successCount > 0) {
+      toast.success(`已成功标记 ${successCount} 笔工单为已支付`);
+    }
+    if (failCount === 0 && successCount > 0) {
+      // all succeeded, clear error
+      setError("");
+    }
+    fetchTickets();
+  }
+
+  // 切换工单详情展开
+  function toggleExpand(ticketId: string) {
+    setExpandedTickets((prev) => {
+      const next = new Set(prev);
+      if (next.has(ticketId)) {
+        next.delete(ticketId);
+      } else {
+        next.add(ticketId);
+      }
+      return next;
+    });
   }
 
   if (loading || !user) {
@@ -143,66 +214,226 @@ export default function FinancePage() {
           </span>
           <span className="text-green-600">已支付: {summary.paid} 笔</span>
           <span className="text-yellow-600">未支付: {summary.unpaid} 笔</span>
+          {summary.unpaid > 0 && (
+            <span className="text-orange-500 font-bold text-base">
+              未支付总额: ¥{unpaidTotalAmount.toFixed(2)}
+            </span>
+          )}
         </div>
       </div>
 
       {/* 费用明细 */}
       <div>
-        <h2 className="text-lg font-semibold mb-3">费用明细 ({monthlyTickets.length})</h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-semibold">费用明细 ({monthlyTickets.length})</h2>
+          {unpaidTickets.length > 0 && (
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-orange-500 font-bold">
+                未支付总额 ¥{unpaidTotalAmount.toFixed(2)}
+              </span>
+              <button
+                onClick={() => setConfirmBatchOpen(true)}
+                disabled={acting !== null}
+                className="inline-flex items-center gap-1 rounded-md bg-orange-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition-colors"
+              >
+                一键标记全部已支付 ({unpaidTickets.length})
+              </button>
+            </div>
+          )}
+        </div>
         {monthlyTickets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
             {selectedMonth ? `当前月份没有已完成的工单` : "没有已完成的工单"}
           </div>
         ) : (
           <div className="space-y-3">
-            {[...monthlyTickets].reverse().map((ticket) => (
-              <div key={ticket.id} className="rounded-lg border border-border bg-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-medium truncate">{ticket.title}</h3>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      提交者: {ticket.submitter} | 完成者: {ticket.assignee} | {new Date(ticket.updatedAt).toLocaleDateString("zh-CN")}
-                    </p>
-                  </div>
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 ${
-                      ticket.paymentStatus === "paid"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-yellow-100 text-yellow-800"
-                    }`}
-                  >
-                    {ticket.paymentStatus === "paid" ? "已支付" : "未支付"}
-                  </span>
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
-                  <div>
-                    <span className="text-muted-foreground">材料费: </span>
-                    <span className="font-medium">¥{(ticket.materialCost || 0).toFixed(2)}</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">人工费: </span>
-                    <span className="font-medium">¥{(ticket.laborCost || 0).toFixed(2)}</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">合计: </span>
-                    <span className="font-bold">¥{((ticket.materialCost || 0) + (ticket.laborCost || 0)).toFixed(2)}</span>
-                  </div>
-                </div>
-                {ticket.paymentStatus === "unpaid" && (
-                  <div className="mt-3 pt-3 border-t border-border flex justify-end">
-                    <button
-                      onClick={() => handleMarkPaid(ticket.id)}
-                      disabled={acting === ticket.id}
-                      className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
+            {[...monthlyTickets].reverse().map((ticket) => {
+              const isExpanded = expandedTickets.has(ticket.id);
+              const totalCost = (ticket.materialCost || 0) + (ticket.laborCost || 0);
+              return (
+                <div key={ticket.id} className="rounded-lg border border-border bg-card p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <h3
+                        onClick={() => toggleExpand(ticket.id)}
+                        className={`font-medium cursor-pointer hover:text-primary transition-colors ${
+                          isExpanded ? "text-primary underline" : ""
+                        }`}
+                        title="点击展开详情"
+                      >
+                        {ticket.title}
+                        {isExpanded ? " ▾" : " ▸"}
+                      </h3>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        提交者: {ticket.submitter} | 完成者: {ticket.assignee} | {new Date(ticket.updatedAt).toLocaleDateString("zh-CN")}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 ${
+                        ticket.paymentStatus === "paid"
+                          ? "bg-green-100 text-green-800"
+                          : "bg-orange-100 text-orange-800"
+                      }`}
                     >
-                      标记已支付
-                    </button>
+                      {ticket.paymentStatus === "paid" ? "已支付" : "未支付"}
+                    </span>
                   </div>
-                )}
-              </div>
-            ))}
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">材料费: </span>
+                      <span className="font-medium">¥{(ticket.materialCost || 0).toFixed(2)}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">人工费: </span>
+                      <span className="font-medium">¥{(ticket.laborCost || 0).toFixed(2)}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">合计: </span>
+                      <span className={`font-bold ${ticket.paymentStatus === "unpaid" ? "text-orange-500" : ""}`}>
+                        ¥{totalCost.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 内联展开详情 */}
+                  {isExpanded && (
+                    <div className="mt-3 pt-3 border-t border-border space-y-3 animate-fade-in">
+                      {/* 工单描述 */}
+                      <div>
+                        <p className="text-xs text-muted-foreground mb-1 font-medium">工单描述</p>
+                        <p className="text-sm whitespace-pre-wrap">{ticket.description || "暂无描述"}</p>
+                      </div>
+
+                      {/* 费用明细 */}
+                      <div>
+                        <p className="text-xs text-muted-foreground mb-1 font-medium">费用明细</p>
+                        <div className="rounded-md bg-gray-50 p-3 text-sm space-y-1">
+                          <div className="flex justify-between">
+                            <span>材料费用</span>
+                            <span className="font-medium">¥{(ticket.materialCost || 0).toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>人工费用</span>
+                            <span className="font-medium">¥{(ticket.laborCost || 0).toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between border-t border-gray-200 pt-1 font-bold">
+                            <span>合计</span>
+                            <span>¥{totalCost.toFixed(2)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 状态时间线 */}
+                      <div>
+                        <p className="text-xs text-muted-foreground mb-1 font-medium">状态时间线</p>
+                        <div className="space-y-1 text-xs">
+                          <div className="flex gap-2">
+                            <span className="text-muted-foreground shrink-0">提交:</span>
+                            <span>{new Date(ticket.createdAt).toLocaleString("zh-CN")}</span>
+                          </div>
+                          {ticket.dueDate && (
+                            <div className="flex gap-2">
+                              <span className="text-muted-foreground shrink-0">截止:</span>
+                              <span>{new Date(ticket.dueDate).toLocaleString("zh-CN")}</span>
+                            </div>
+                          )}
+                          <div className="flex gap-2">
+                            <span className="text-muted-foreground shrink-0">最近更新:</span>
+                            <span>{new Date(ticket.updatedAt).toLocaleString("zh-CN")}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {ticket.paymentStatus === "unpaid" && (
+                    <div className="mt-3 pt-3 border-t border-border flex justify-end">
+                      <button
+                        onClick={() => setConfirmSingleId(ticket.id)}
+                        disabled={acting === ticket.id}
+                        className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
+                      >
+                        {acting === ticket.id ? "处理中..." : "标记已支付"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
+      </div>
+
+      {/* 单笔支付确认弹窗 */}
+      {confirmSingleId !== null && (
+        <ConfirmDialog
+          title="确认支付"
+          message={`确认将工单 #${confirmSingleId} 标记为已支付？`}
+          confirmLabel="确认支付"
+          confirmClass="bg-green-500 hover:bg-green-600"
+          onConfirm={() => {
+            const id = confirmSingleId;
+            setConfirmSingleId(null);
+            handleMarkPaid(id);
+          }}
+          onCancel={() => setConfirmSingleId(null)}
+        />
+      )}
+
+      {/* 批量支付确认弹窗 */}
+      {confirmBatchOpen && (
+        <ConfirmDialog
+          title="批量确认支付"
+          message={`确认将当前筛选结果中的 ${unpaidTickets.length} 笔未支付工单（合计 ¥${unpaidTotalAmount.toFixed(2)}）全部标记为已支付？`}
+          confirmLabel={`确认全部支付（${unpaidTickets.length} 笔）`}
+          confirmClass="bg-orange-500 hover:bg-orange-600"
+          onConfirm={handleBatchMarkPaid}
+          onCancel={() => setConfirmBatchOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── 确认弹窗组件 ──────────────────────────────────────
+
+function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  confirmClass,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  confirmClass: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      {/* 遮罩 */}
+      <div className="absolute inset-0 bg-black/40" onClick={onCancel} />
+      {/* 弹窗 */}
+      <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+        <h3 className="text-lg font-semibold mb-2">{title}</h3>
+        <p className="text-sm text-muted-foreground mb-6">{message}</p>
+        <div className="flex justify-end gap-3">
+          <button
+            onClick={onCancel}
+            className="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-gray-50 transition-colors"
+          >
+            取消
+          </button>
+          <button
+            onClick={onConfirm}
+            className={`rounded-md text-white px-4 py-2 text-sm font-medium transition-colors ${confirmClass}`}
+          >
+            {confirmLabel}
+          </button>
+        </div>
       </div>
     </div>
   );

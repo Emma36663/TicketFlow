@@ -88,7 +88,10 @@ describe("Module 7 — Finance Center", () => {
     render(<ToastProvider><Page /></ToastProvider>);
 
     await waitFor(() => expect(screen.getByText("标记已支付")).toBeInTheDocument());
+    // Click "标记已支付" opens the confirmation dialog
     await userEvent.setup().click(screen.getByText("标记已支付"));
+    // Click "确认支付" in the dialog to execute
+    await userEvent.setup().click(screen.getByRole("button", { name: "确认支付" }));
 
     expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/tickets\/1$/),

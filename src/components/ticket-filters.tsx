@@ -10,6 +10,11 @@ interface TicketFiltersProps {
   onStatusChange: (value: string) => void;
   priorityFilter: string;
   onPriorityChange: (value: string) => void;
+  dateFrom: string;
+  onDateFromChange: (value: string) => void;
+  dateTo: string;
+  onDateToChange: (value: string) => void;
+  onExport: () => void;
 }
 
 export function TicketFilters({
@@ -19,6 +24,11 @@ export function TicketFilters({
   onStatusChange,
   priorityFilter,
   onPriorityChange,
+  dateFrom,
+  onDateFromChange,
+  dateTo,
+  onDateToChange,
+  onExport,
 }: TicketFiltersProps) {
   return (
     <div className="flex flex-wrap gap-3 items-center">
@@ -33,6 +43,24 @@ export function TicketFilters({
           className="w-full rounded-md border border-border bg-background pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
         />
       </div>
+
+      {/* 开始日期 */}
+      <input
+        type="date"
+        value={dateFrom}
+        onChange={(e) => onDateFromChange(e.target.value)}
+        className="rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+        aria-label="开始日期"
+      />
+
+      {/* 结束日期 */}
+      <input
+        type="date"
+        value={dateTo}
+        onChange={(e) => onDateToChange(e.target.value)}
+        className="rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+        aria-label="结束日期"
+      />
 
       {/* 状态筛选 */}
       <select
@@ -59,6 +87,15 @@ export function TicketFilters({
           </option>
         ))}
       </select>
+
+      {/* 导出按钮 */}
+      <button
+        type="button"
+        onClick={onExport}
+        className="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-primary/5 transition-colors whitespace-nowrap"
+      >
+        导出 CSV
+      </button>
     </div>
   );
 }

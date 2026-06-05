@@ -19,7 +19,7 @@ export interface User {
 }
 
 // ── Ticket Types ──────────────────────────────────────────
-export type TicketStatus = "submitted" | "dispatched" | "doing" | "done" | "waiting_feedback" | "completed";
+export type TicketStatus = "submitted" | "dispatched" | "doing" | "done" | "waiting_feedback" | "completed" | "cancelled";
 export type TicketPriority = "low" | "medium" | "high";
 export type PaymentStatus = "unpaid" | "paid";
 
@@ -41,6 +41,7 @@ export interface Ticket {
   paymentStatus: PaymentStatus;
   satisfied?: boolean;
   feedback?: string;
+  returnReason?: string;
   room?: string;
   phone?: string;
   problemType?: string;

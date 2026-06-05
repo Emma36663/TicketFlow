@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import Link from "next/link";
 import type { Ticket } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
 import { useToast } from "@/components/toast";
@@ -15,9 +17,14 @@ export default function FeedbackPage() {
   const toast = useToast();
   const [allTickets, setAllTickets] = useState<Ticket[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [returningTickets, setReturningTickets] = useState<Ticket[]>([]);
   const [acting, setActing] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [feedbackTexts, setFeedbackTexts] = useState<Record<string, string>>({});
+  const [confirmAction, setConfirmAction] = useState<{
+    ticketId: string;
+    satisfied: boolean;
+  } | null>(null);
 
   const fetchTickets = useCallback(async () => {
     const res = await fetch("/api/tickets");
@@ -25,6 +32,7 @@ export default function FeedbackPage() {
       const all: Ticket[] = await res.json();
       setAllTickets(all);
       setTickets(all.filter((t) => t.status === "waiting_feedback"));
+      setReturningTickets(all.filter((t) => t.status === "doing" && t.satisfied === false));
     }
   }, []);
 
@@ -36,6 +44,7 @@ export default function FeedbackPage() {
   }, [user, fetchTickets]);
 
   async function handleFeedback(ticketId: string, satisfied: boolean) {
+    setConfirmAction(null);
     setActing(ticketId);
     setErrors((e) => ({ ...e, [ticketId]: "" }));
 
@@ -58,9 +67,9 @@ export default function FeedbackPage() {
       toast.error(err.error || "操作失败");
     } else {
       if (satisfied) {
-        toast.success("感谢评价！工单已完成");
+        toast.success("感谢评价，工单已完成");
       } else {
-        toast.info("工单已退回维修人员重新处理，请耐心等待");
+        toast.info("维修人员将重新处理，请耐心等待");
       }
     }
 
@@ -179,11 +188,41 @@ export default function FeedbackPage() {
                 onFeedbackTextChange={(text) =>
                   setFeedbackTexts((prev) => ({ ...prev, [ticket.id]: text }))
                 }
-                onSatisfied={() => handleFeedback(ticket.id, true)}
-                onUnsatisfied={() => handleFeedback(ticket.id, false)}
+                onSatisfied={() =>
+                  setConfirmAction({ ticketId: ticket.id, satisfied: true })
+                }
+                onUnsatisfied={() =>
+                  setConfirmAction({ ticketId: ticket.id, satisfied: false })
+                }
               />
             ))}
           </div>
+        )}
+
+        {/* ── Returning tickets ─────────────────── */}
+        {returningTickets.length > 0 && (
+          <>
+            <div className="mb-3.5 mt-6 flex items-center gap-2">
+              <div className="h-[18px] w-[3px] rounded-sm bg-blue-600" />
+              <h2 className="text-[15px] font-bold text-slate-900">
+                退回处理中 ({returningTickets.length})
+              </h2>
+            </div>
+            <div className="space-y-3">
+              {[...returningTickets].reverse().map((ticket) => (
+                <FeedbackCard
+                  key={ticket.id}
+                  ticket={ticket}
+                  acting={false}
+                  error={undefined}
+                  feedbackText=""
+                  onFeedbackTextChange={() => {}}
+                  onSatisfied={() => {}}
+                  onUnsatisfied={() => {}}
+                />
+              ))}
+            </div>
+          </>
         )}
 
         {/* ── Last feedback ─────────────────────── */}
@@ -203,11 +242,56 @@ export default function FeedbackPage() {
                 </div>
               </div>
             </div>
-            <span className="text-[11px] font-medium text-blue-600">
+            <Link
+              href="/ticket-center"
+              className="text-[11px] font-medium text-blue-600 hover:underline"
+            >
               查看全部 &rarr;
-            </span>
+            </Link>
           </div>
         )}
+
+        {/* ── Confirmation Dialog ──────────────── */}
+        <Dialog.Root
+          open={confirmAction !== null}
+          onOpenChange={(open) => {
+            if (!open) setConfirmAction(null);
+          }}
+        >
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 bg-black/50 z-50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+            <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-lg z-50">
+              <Dialog.Title className="text-base font-semibold text-slate-900">
+                操作确认
+              </Dialog.Title>
+              <Dialog.Description className="mt-2 text-sm text-slate-600">
+                {confirmAction?.satisfied
+                  ? "确认工单已解决？"
+                  : "确认未解决？工单将退回维修人员重新处理"}
+              </Dialog.Description>
+              <div className="mt-5 flex gap-3 justify-end">
+                <Dialog.Close asChild>
+                  <button className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    取消
+                  </button>
+                </Dialog.Close>
+                <button
+                  onClick={() => {
+                    if (confirmAction) {
+                      handleFeedback(
+                        confirmAction.ticketId,
+                        confirmAction.satisfied
+                      );
+                    }
+                  }}
+                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition-colors"
+                >
+                  确认
+                </button>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       </div>
     </div>
   );
@@ -233,6 +317,7 @@ function FeedbackCard({
   const statusLabel = STATUS_LABELS[ticket.status] || ticket.status;
   const priorityLabel = PRIORITY_LABELS[ticket.priority] || ticket.priority;
   const hasCost = ticket.materialCost > 0 || ticket.laborCost > 0;
+  const isReturning = ticket.status === "doing" && ticket.satisfied === false;
 
   return (
     <div className="rounded-[14px] border border-slate-200 bg-white p-5 shadow-sm">
@@ -254,10 +339,17 @@ function FeedbackCard({
             )}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
-          <span className="inline-block h-[5px] w-[5px] rounded-full bg-amber-500" />
-          {statusLabel}
-        </span>
+        {isReturning ? (
+          <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+            <span className="inline-block h-[5px] w-[5px] rounded-full bg-blue-500" />
+            维修人员处理中
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+            <span className="inline-block h-[5px] w-[5px] rounded-full bg-amber-500" />
+            {statusLabel}
+          </span>
+        )}
       </div>
 
       {/* Tag row */}
@@ -279,61 +371,64 @@ function FeedbackCard({
         </div>
       )}
 
-      {/* Feedback textarea */}
-      <textarea
-        placeholder="补充说明（选填）· 例如：维修速度快，师傅态度好"
-        value={feedbackText}
-        onChange={(e) => onFeedbackTextChange(e.target.value)}
-        className="mb-3 min-h-[52px] w-full resize-none rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13px] text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
-      />
+      {/* Feedback textarea & Action buttons — only for waiting_feedback */}
+      {!isReturning && (
+        <>
+          <textarea
+            placeholder="补充说明（选填）· 例如：维修速度快，师傅态度好"
+            value={feedbackText}
+            onChange={(e) => onFeedbackTextChange(e.target.value)}
+            className="mb-3 min-h-[52px] w-full resize-none rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13px] text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          />
 
-      {/* Action buttons */}
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={onSatisfied}
-          disabled={acting}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(37,99,235,0.25)] transition-all hover:from-blue-700 hover:to-blue-800 disabled:opacity-50"
-        >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2.5}
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M20 6L9 17l-5-5"
-            />
-          </svg>
-          确认已解决
-        </button>
-        <button
-          type="button"
-          onClick={onUnsatisfied}
-          disabled={acting}
-          className="flex items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-500 transition-all hover:border-red-200 hover:text-red-600 disabled:opacity-50"
-        >
-          <svg
-            className="h-3.5 w-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2.5}
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-          未解决
-        </button>
-      </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={onSatisfied}
+              disabled={acting}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(37,99,235,0.25)] transition-all hover:from-blue-700 hover:to-blue-800 disabled:opacity-50"
+            >
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M20 6L9 17l-5-5"
+                />
+              </svg>
+              确认已解决
+            </button>
+            <button
+              type="button"
+              onClick={onUnsatisfied}
+              disabled={acting}
+              className="flex items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-500 transition-all hover:border-red-200 hover:text-red-600 disabled:opacity-50"
+            >
+              <svg
+                className="h-3.5 w-3.5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              未解决
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -13,16 +13,88 @@ interface TicketDetailDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+type TimelineEvent = {
+  label: string;
+  time: string | null;
+  active: boolean;
+};
+
+function buildTimeline(ticket: Ticket): TimelineEvent[] {
+  const statusOrder: string[] = [
+    "submitted",
+    "dispatched",
+    "doing",
+    "done",
+    "waiting_feedback",
+    "completed",
+  ];
+  const statusIndex = statusOrder.indexOf(ticket.status);
+  const createdAtStr = ticket.createdAt
+    ? new Date(ticket.createdAt).toLocaleString("zh-CN")
+    : null;
+
+  const events: TimelineEvent[] = [
+    { label: "创建工单", time: createdAtStr, active: true },
+  ];
+
+  if (ticket.assignee) {
+    events.push({ label: "已指派技师", time: null, active: statusIndex >= 1 });
+  }
+
+  if (statusIndex >= 2) {
+    events.push({ label: "开始维修", time: null, active: true });
+  }
+
+  if (statusIndex >= 3) {
+    events.push({ label: "维修完成", time: null, active: true });
+  }
+
+  if (statusIndex >= 4) {
+    events.push({ label: "等待评价", time: null, active: true });
+  }
+
+  if (
+    ticket.status === "completed" ||
+    (ticket.feedback && ticket.feedback.trim() !== "")
+  ) {
+    events.push({ label: "已评价", time: null, active: true });
+  }
+
+  return events;
+}
+
+type NavButton = {
+  label: string;
+  href: string;
+} | null;
+
+function getNavButton(status: string): NavButton {
+  switch (status) {
+    case "submitted":
+      return { label: "前往调度中心", href: "/dispatch-center" };
+    case "dispatched":
+    case "doing":
+      return { label: "查看技师进度", href: "/technician-portal" };
+    case "waiting_feedback":
+      return { label: "查看反馈", href: "/feedback-center" };
+    default:
+      return null;
+  }
+}
+
 export function TicketDetailDialog({ ticket, open, onOpenChange }: TicketDetailDialogProps) {
   if (!ticket) return null;
 
-  const isOverdue = ticket.dueDate && new Date(ticket.dueDate) < new Date() && ticket.status !== "done";
+  const terminalStatuses = ["done", "waiting_feedback", "completed", "cancelled"];
+  const isOverdue = ticket.dueDate && new Date(ticket.dueDate) < new Date() && !terminalStatuses.includes(ticket.status);
+  const timeline = buildTimeline(ticket);
+  const navButton = getNavButton(ticket.status);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg rounded-lg border border-border bg-card p-6 shadow-lg z-50">
+        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg rounded-lg border border-border bg-card p-6 shadow-lg z-50 max-h-[90vh] overflow-y-auto">
           {/* 头部：标题 + 关闭按钮 */}
           <div className="flex items-start justify-between gap-3">
             <Dialog.Title className="text-lg font-semibold">{ticket.title}</Dialog.Title>
@@ -89,14 +161,65 @@ export function TicketDetailDialog({ ticket, open, onOpenChange }: TicketDetailD
 
           <Separator.Root className="my-4 h-px bg-border" />
 
-          {/* 导航到调度中心 */}
-          <Link
-            href="/dispatch-center"
-            className="flex items-center justify-center gap-2 w-full rounded-md border border-border bg-muted px-4 py-2.5 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-primary/5 transition-colors"
-          >
-            前往调度中心
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          {/* 状态时间线 */}
+          <div>
+            <p className="text-sm font-medium text-muted-foreground mb-3">
+              状态时间线
+            </p>
+            <div className="space-y-0">
+              {timeline.map((event, index) => (
+                <div key={event.label} className="flex gap-3">
+                  <div className="flex flex-col items-center">
+                    <div
+                      className={`w-3 h-3 rounded-full border-2 flex-shrink-0 ${
+                        event.active
+                          ? "border-primary bg-primary"
+                          : "border-muted-foreground/30 bg-transparent"
+                      }`}
+                    />
+                    {index < timeline.length - 1 && (
+                      <div
+                        className={`w-0.5 flex-1 my-0.5 ${
+                          timeline[index + 1].active
+                            ? "bg-primary/40"
+                            : "bg-muted-foreground/20"
+                        }`}
+                        style={{ minHeight: "20px" }}
+                      />
+                    )}
+                  </div>
+                  <div className="pb-4">
+                    <p
+                      className={`text-sm font-medium ${
+                        event.active ? "text-foreground" : "text-muted-foreground/50"
+                      }`}
+                    >
+                      {event.label}
+                    </p>
+                    {event.time && (
+                      <p className="text-xs text-muted-foreground">
+                        {event.time}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 动态跳转按钮 */}
+          {navButton && (
+            <>
+              <Separator.Root className="my-4 h-px bg-border" />
+              <Link
+                href={navButton.href}
+                className="flex items-center justify-center gap-2 w-full rounded-md border border-border bg-muted px-4 py-2.5 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-primary/5 transition-colors"
+              >
+                {navButton.label}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

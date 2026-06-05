@@ -21,6 +21,7 @@ const STATUS_LABELS: Record<string, string> = {
   done: "已完成",
   waiting_feedback: "等待评价",
   completed: "已确认",
+  cancelled: "已撤销",
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -30,6 +31,7 @@ const STATUS_COLORS: Record<string, string> = {
   done: "bg-green-100 text-green-800",
   waiting_feedback: "bg-pink-100 text-pink-800",
   completed: "bg-emerald-100 text-emerald-800",
+  cancelled: "bg-slate-100 text-slate-500",
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
@@ -51,6 +53,7 @@ const STATUS_OPTIONS = [
   { value: "doing", label: "进行中" },
   { value: "waiting_feedback", label: "等待评价" },
   { value: "completed", label: "已确认" },
+  { value: "cancelled", label: "已撤销" },
 ];
 
 const PRIORITY_OPTIONS = [

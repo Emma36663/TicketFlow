@@ -8,6 +8,8 @@ import { useSession } from "@/components/session-provider";
 import { TicketCard } from "@/components/ticket-card";
 import { TicketFilters } from "@/components/ticket-filters";
 import { TicketDetailDialog } from "@/components/ticket-detail-dialog";
+import { useToast } from "@/components/toast";
+import { STATUS_LABELS } from "@/lib/constants";
 import type { Ticket } from "@/lib/types";
 
 const NAV_LINKS = [
@@ -25,8 +27,11 @@ export default function TicketCenterPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const toast = useToast();
 
   // 认证检查：未登录跳转登录页
   useEffect(() => {
@@ -41,7 +46,10 @@ export default function TicketCenterPage() {
   }, []);
 
   useEffect(() => {
-    if (user) fetchTickets();
+    if (user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
+      fetchTickets();
+    }
   }, [user, fetchTickets]);
 
   // 客户端筛选
@@ -52,8 +60,56 @@ export default function TicketCenterPage() {
       t.description.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = !statusFilter || t.status === statusFilter;
     const matchesPriority = !priorityFilter || t.priority === priorityFilter;
-    return matchesSearch && matchesStatus && matchesPriority;
+    // 日期范围筛选
+    let matchesDateRange = true;
+    if (dateFrom || dateTo) {
+      const ticketDate = new Date(t.createdAt);
+      if (dateFrom && ticketDate < new Date(dateFrom)) matchesDateRange = false;
+      if (dateTo) {
+        const endOfDay = new Date(dateTo);
+        endOfDay.setHours(23, 59, 59, 999);
+        if (ticketDate > endOfDay) matchesDateRange = false;
+      }
+    }
+    return matchesSearch && matchesStatus && matchesPriority && matchesDateRange;
   });
+
+  // CSV 导出
+  const handleExportCSV = useCallback(() => {
+    try {
+      const headers = ["工单ID", "标题", "状态", "创建时间", "处理人", "费用"];
+      const rows = filteredTickets.map((t) => {
+        const fee = t.materialCost + t.laborCost;
+        return [
+          t.id,
+          t.title,
+          STATUS_LABELS[t.status] || t.status,
+          t.createdAt,
+          t.assignee || "",
+          fee.toString(),
+        ];
+      });
+      const BOM = "\uFEFF";
+      const escapeCsv = (v: string) => `"${v.replace(/"/g, '""')}"`;
+      const csvContent =
+        BOM +
+        headers.map(escapeCsv).join(",") +
+        "\n" +
+        rows.map((r) => r.map(escapeCsv).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `工单导出_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success("CSV 导出成功");
+    } catch {
+      toast.error("CSV 导出失败");
+    }
+  }, [filteredTickets, toast]);
 
   if (loading || !user) {
     return (
@@ -85,6 +141,11 @@ export default function TicketCenterPage() {
           onStatusChange={setStatusFilter}
           priorityFilter={priorityFilter}
           onPriorityChange={setPriorityFilter}
+          dateFrom={dateFrom}
+          onDateFromChange={setDateFrom}
+          dateTo={dateTo}
+          onDateToChange={setDateTo}
+          onExport={handleExportCSV}
         />
       </div>
 

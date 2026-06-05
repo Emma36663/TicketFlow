@@ -1,12 +1,97 @@
 "use client";
 
+import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { AuthGuard } from "@/components/auth-guard";
+import { useToast } from "@/components/toast";
+import { STATUS_LABELS, STATUS_COLORS } from "@/lib/ticket-constants";
+import type { Ticket } from "@/lib/types";
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+}
 
 export default function PropertyManagerPage() {
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [, setError] = useState<string | null>(null);
+  const toast = useToast();
+
+  useEffect(() => {
+    fetch("/api/tickets")
+      .then((res) => {
+        if (!res.ok) throw new Error("加载工单数据失败");
+        return res.json();
+      })
+      .then((data: Ticket[]) => {
+        setTickets(data);
+        setError(null);
+      })
+      .catch(() => {
+        setError("加载工单数据失败");
+        toast.error("加载工单数据失败");
+      })
+      .finally(() => setLoading(false));
+  }, [toast]);
+
+  // Calculate dashboard statistics
+  const stats = useMemo(() => {
+    const submitted = tickets.filter((t) => t.status === "submitted").length;
+    const inProgress = tickets.filter(
+      (t) => t.status === "dispatched" || t.status === "doing"
+    ).length;
+    const completed = tickets.filter(
+      (t) => t.status === "completed" && t.paymentStatus === "paid"
+    ).length;
+
+    // Monthly cost: sum of materialCost + laborCost for paid tickets
+    // created in the current month
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    const monthlyCost = tickets
+      .filter((t) => {
+        if (t.paymentStatus !== "paid") return false;
+        const d = new Date(t.createdAt);
+        return (
+          d.getMonth() === currentMonth && d.getFullYear() === currentYear
+        );
+      })
+      .reduce((sum, t) => sum + t.materialCost + t.laborCost, 0);
+
+    // Satisfaction rate: among paid tickets that have a satisfied field
+    const paidWithFeedback = tickets.filter(
+      (t) => t.paymentStatus === "paid" && t.satisfied !== undefined
+    );
+    const satisfiedCount = paidWithFeedback.filter(
+      (t) => t.satisfied === true
+    ).length;
+    const satisfactionRate =
+      paidWithFeedback.length > 0
+        ? Math.round((satisfiedCount / paidWithFeedback.length) * 100)
+        : null;
+
+    return { submitted, inProgress, completed, monthlyCost, satisfactionRate };
+  }, [tickets]);
+
+  // Most recent 5 tickets
+  const recentTickets = useMemo(() => {
+    return [...tickets]
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      )
+      .slice(0, 5);
+  }, [tickets]);
+
   return (
     <AuthGuard role="property_manager">
       {(user) => (
-        <div className="mx-auto max-w-3xl px-4 py-8">
+        <div className="mx-auto max-w-6xl px-4 py-8">
           <div className="mb-6">
             <h1 className="text-2xl font-bold">物业管理员工作台</h1>
             <p className="text-sm text-muted-foreground mt-1">
@@ -14,23 +99,124 @@ export default function PropertyManagerPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-            <div className="rounded-lg border border-border bg-card p-6">
+          {/* Top row: 5 stat cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+            <div className="rounded-lg border border-border bg-card p-4">
               <p className="text-sm text-muted-foreground">待处理工单</p>
-              <p className="text-3xl font-bold mt-2">0</p>
+              <p className="text-3xl font-bold mt-2">
+                {loading ? "..." : stats.submitted}
+              </p>
             </div>
-            <div className="rounded-lg border border-border bg-card p-6">
+            <div className="rounded-lg border border-border bg-card p-4">
               <p className="text-sm text-muted-foreground">进行中</p>
-              <p className="text-3xl font-bold mt-2">0</p>
+              <p className="text-3xl font-bold mt-2">
+                {loading ? "..." : stats.inProgress}
+              </p>
             </div>
-            <div className="rounded-lg border border-border bg-card p-6">
+            <div className="rounded-lg border border-border bg-card p-4">
               <p className="text-sm text-muted-foreground">已完成</p>
-              <p className="text-3xl font-bold mt-2">0</p>
+              <p className="text-3xl font-bold mt-2">
+                {loading ? "..." : stats.completed}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-4">
+              <p className="text-sm text-muted-foreground">本月费用总计</p>
+              <p className="text-2xl font-bold mt-2">
+                {loading
+                  ? "..."
+                  : `¥${stats.monthlyCost.toLocaleString()}`}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-4">
+              <p className="text-sm text-muted-foreground">满意度率</p>
+              <p className="text-3xl font-bold mt-2">
+                {loading
+                  ? "..."
+                  : stats.satisfactionRate !== null
+                  ? `${stats.satisfactionRate}%`
+                  : "暂无数据"}
+              </p>
             </div>
           </div>
 
-          <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
-            物业管理后台 — 功能开发中，敬请期待
+          {/* Bottom row: recent tickets (left) + shortcuts (right) */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Recent tickets — takes 2/3 width */}
+            <div className="lg:col-span-2 rounded-lg border border-border bg-card p-6">
+              <h2 className="text-lg font-semibold mb-4">近期工单</h2>
+              {loading ? (
+                <p className="text-sm text-muted-foreground">加载中...</p>
+              ) : recentTickets.length === 0 ? (
+                <p className="text-sm text-muted-foreground">暂无工单</p>
+              ) : (
+                <ul className="space-y-3">
+                  {recentTickets.map((ticket) => (
+                    <li
+                      key={ticket.id}
+                      className="flex items-center justify-between gap-4 border-b border-border pb-3 last:border-0 last:pb-0"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium truncate">
+                            {ticket.title}
+                          </span>
+                          <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                              STATUS_COLORS[ticket.status as string] ??
+                              "bg-gray-100 text-gray-700"
+                            }`}
+                          >
+                            {STATUS_LABELS[ticket.status as string] ??
+                              ticket.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {ticket.assignee
+                            ? `负责人: ${ticket.assignee}`
+                            : "未分配"}
+                          {" · "}
+                          {formatDate(ticket.createdAt)}
+                        </p>
+                      </div>
+                      <Link
+                        href="/ticket-center"
+                        className="text-sm text-primary hover:underline shrink-0"
+                      >
+                        查看详情
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Shortcuts — takes 1/3 width */}
+            <div className="flex flex-col gap-4">
+              <Link
+                href="/asset-management"
+                className="rounded-lg border border-border bg-card p-6 hover:border-primary hover:shadow-sm transition-colors group"
+              >
+                <h3 className="text-lg font-semibold group-hover:text-primary transition-colors">
+                  资产管理
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  管理物业设备与资产信息
+                </p>
+                <p className="text-sm text-primary mt-3">前往 →</p>
+              </Link>
+              <Link
+                href="/ticket-center"
+                className="rounded-lg border border-border bg-card p-6 hover:border-primary hover:shadow-sm transition-colors group"
+              >
+                <h3 className="text-lg font-semibold group-hover:text-primary transition-colors">
+                  工单中心
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  查看与管理所有维修工单
+                </p>
+                <p className="text-sm text-primary mt-3">前往 →</p>
+              </Link>
+            </div>
           </div>
         </div>
       )}

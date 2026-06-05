@@ -8,6 +8,7 @@ const mockSetUser = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const mockUseSession = vi.fn();
@@ -29,7 +30,7 @@ describe("Auth — Login", () => {
   it("renders form fields and test accounts", async () => {
     const { default: LoginPage } = await import("@/app/login/page");
     render(<LoginPage />);
-    expect(screen.getByText("TicketFlow")).toBeInTheDocument();
+    expect(screen.getByText("智慧物业管理平台")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("请输入用户名")).toBeInTheDocument();
     expect(screen.getByText(/zhangsan/)).toBeInTheDocument();
   });
@@ -44,6 +45,7 @@ describe("Auth — Login", () => {
     const u = userEvent.setup();
     await u.type(screen.getByPlaceholderText("请输入用户名"), "u");
     await u.type(screen.getByPlaceholderText("请输入密码"), "p");
+    await u.selectOptions(screen.getByRole("combobox"), "resident");
     await u.click(screen.getByText("登录"));
 
     await waitFor(() => expect(screen.getByText("密码错误")).toBeInTheDocument());
@@ -59,6 +61,7 @@ describe("Auth — Login", () => {
     const u = userEvent.setup();
     await u.type(screen.getByPlaceholderText("请输入用户名"), "zhangsan");
     await u.type(screen.getByPlaceholderText("请输入密码"), "123456");
+    await u.selectOptions(screen.getByRole("combobox"), "resident");
     await u.click(screen.getByText("登录"));
 
     await waitFor(() => {
@@ -75,6 +78,7 @@ describe("Auth — Login", () => {
     const u = userEvent.setup();
     await u.type(screen.getByPlaceholderText("请输入用户名"), "u");
     await u.type(screen.getByPlaceholderText("请输入密码"), "p");
+    await u.selectOptions(screen.getByRole("combobox"), "resident");
     await u.click(screen.getByText("登录"));
 
     expect(screen.getByText("登录中...")).toBeInTheDocument();

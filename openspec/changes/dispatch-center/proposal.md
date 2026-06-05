@@ -60,3 +60,27 @@
 - [x] 同步更新 `src/lib/data.ts` 中的 seed 数据
 - [x] 重写 `src/app/dispatcher/page.tsx`（统计卡片 + Tab + 排序 + 独立表单 + 备注）
 - [x] 编写 Change Proposal 文档
+
+---
+
+## 2026-06-05 第二阶段 UX 优化
+
+**任务**: 调度员页 UX 优化（Task 3）
+**依赖**: Task 1 (Toast 组件) ✅
+**来源**: `docs/UX_IMPROVEMENT_PLAN.md`
+
+### 高管部署指令
+
+- "待调度"和"已调度"两个分区已由 v1 实现 ✅，本轮主要是叠加交互增强
+- 为已调度工单添加"重新调度"按钮 → 展开内联表单，保留已有值为默认值
+- 调度/重新调度成功后统一用 `useToast()` 反馈
+- 表单状态已独立化 ✅（v1 已修复共享表单 bug）
+
+### 时间线
+
+| 时间 | 事件 |
+|------|------|
+| 上午 | 高管审查 UX Improvement Plan，确认调度员页任务范围 |
+| 中午 | 高管在 conversation-log 下达部署指令，分配给 dispatch-agent |
+| 下午 | 待执行 |
+| 傍晚 | 待验收 |

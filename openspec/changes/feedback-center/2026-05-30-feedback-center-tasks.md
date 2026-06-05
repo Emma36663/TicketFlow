@@ -323,3 +323,28 @@ git add src/lib/constants.ts src/app/feedback/page.tsx
 git commit -m "feat: redesign Feedback Center with professional clean style"
 git push
 ```
+
+---
+
+## 2026-06-05 第二阶段 UX 优化
+
+**任务**: 反馈中心 UX 优化（Task 5）
+**依赖**: Task 1 (Toast 组件) ✅
+**来源**: `docs/UX_IMPROVEMENT_PLAN.md`
+
+### 高管部署指令
+
+- 所有操作前加确认弹窗：未解决 → "确认未解决？工单将退回维修人员重新处理"；已解决 → "确认工单已解决？"
+- 反馈操作后 toast 引导：未解决 → "维修人员将重新处理，请耐心等待"；已解决 → "感谢评价，工单已完成"
+- 修复 bug：顶部"查看全部" `<span>` 改为 `<Link>` 指向 `/ticket-center`
+- `doing + satisfied===false` 的工单显示"维修人员处理中"标签
+- 保持现有统计卡片不变（总数/已解决/未解决/满意度率已正确）
+
+### 时间线
+
+| 时间 | 事件 |
+|------|------|
+| 上午 | 高管审查 UX Improvement Plan，确认反馈中心任务范围 |
+| 中午 | 高管在 conversation-log 下达部署指令，分配给 feedback-agent |
+| 下午 | 待执行 |
+| 傍晚 | 待验收 |

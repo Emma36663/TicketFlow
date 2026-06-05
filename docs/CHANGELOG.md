@@ -45,3 +45,36 @@
 ### 仓库
 - Gitee: https://gitee.com/asset-ai-hedge/work-1
 - SSH 密钥已配置
+
+---
+
+## 2026-06-05 住户页 UX 优化
+
+### 工作内容
+
+#### 1. 工单状态分组折叠面板
+- 4 个分组：待调度 / 维修中 / 待评价 / 已完成，每组分单独折叠
+- 默认展开"待评价"和"维修中"，其余折叠
+
+#### 2. 撤销报修功能
+- `submitted` 状态工单新增"撤销报修"按钮，二次确认弹窗
+- 撤销后状态变为 `cancelled`，API 新增 `submitted → cancelled` 转换权限
+- `TicketStatus` 类型新增 `"cancelled"`
+
+#### 3. 去评价按钮
+- `waiting_feedback` 状态工单显示蓝色"去评价"按钮，跳转 `/feedback-center`
+
+#### 4. Toast 反馈
+- 提交报修：`toast.success("工单已提交，等待调度员分配")`
+- 撤销成功：`toast.success("工单已撤销")`
+- 撤销失败：`toast.error(错误信息)`
+
+### 涉及文件
+- `src/lib/types.ts`
+- `src/lib/ticket-constants.ts`
+- `src/app/api/tickets/[id]/route.ts`
+- `src/app/resident/page.tsx`
+- `src/__tests__/modules/resident-portal/submitter.test.tsx`
+
+### 文档
+- `openspec/changes/resident-portal/2026-06-05-ux-optimization.md`

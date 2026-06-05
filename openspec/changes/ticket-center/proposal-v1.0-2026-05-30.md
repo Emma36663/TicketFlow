@@ -83,3 +83,28 @@ app-shell.tsx (导航: 工单中心 + 角色链接)
 - [x] 修复 `src/app/api/tickets/[id]/route.ts`：修复已有的 TypeScript 类型错误
 - [x] 配置 `next.config.ts`：添加 turbopack root 解决中文路径编码问题
 - [x] 构建验证：`npm run build` 通过，路由 `/ticket-center` 已注册
+
+---
+
+## 2026-06-05 第二阶段 UX 优化
+
+**任务**: 工单中心 UX 优化（Task 7）
+**依赖**: Task 1 (Toast 组件) ✅
+**来源**: `docs/UX_IMPROVEMENT_PLAN.md`
+
+### 高管部署指令
+
+- TicketFilters 加日期范围筛选（开始日期 → 结束日期）
+- TicketDetailDialog 改造：动态跳转按钮（根据状态跳不同页面）、状态变更时间线
+- 新增 CSV 导出按钮（浏览器端 Blob 下载，含 BOM 头避免中文乱码）
+- 弹窗内 completed/paid 状态不显示跳转按钮
+- 导出 CSV 包含：工单 ID、标题、状态、创建时间、处理人、费用
+
+### 时间线
+
+| 时间 | 事件 |
+|------|------|
+| 上午 | 高管审查 UX Improvement Plan，确认工单中心任务范围 |
+| 中午 | 高管在 conversation-log 下达部署指令，分配给 ticket-center-agent |
+| 下午 | 待执行 |
+| 傍晚 | 待验收 |

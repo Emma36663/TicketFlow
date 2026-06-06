@@ -4,7 +4,8 @@ export type UserRole =
   | "property_manager"
   | "dispatcher"
   | "technician"
-  | "finance_staff";
+  | "finance_staff"
+  | "warehouse_manager";
 
 export type ProblemType = "water" | "electric" | "door" | "elevator" | "hvac" | "other";
 
@@ -82,4 +83,44 @@ export interface Asset {
   lastMaintenanceDate: string;
   createdAt: string;
   updatedAt: string;
+}
+
+// ── Material Types ─────────────────────────────────────────────
+export type MaterialCategory =
+  | "pipe"
+  | "valve"
+  | "wire"
+  | "switch"
+  | "paint"
+  | "sealant"
+  | "tool"
+  | "other";
+
+export interface Material {
+  id: string;
+  name: string;
+  category: MaterialCategory;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  minStock: number;
+  location: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type RecordType = "inbound" | "outbound";
+
+export interface MaterialRecord {
+  id: string;
+  materialId: string;
+  materialName: string;
+  type: RecordType;
+  quantity: number;
+  unitPrice: number;
+  totalCost: number;
+  ticketId?: string;
+  remark: string;
+  operator: string;
+  createdAt: string;
 }

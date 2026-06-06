@@ -8,6 +8,7 @@ const VALID_ROLES: UserRole[] = [
   "dispatcher",
   "technician",
   "finance_staff",
+  "warehouse_manager",
 ];
 
 export async function POST(request: NextRequest) {

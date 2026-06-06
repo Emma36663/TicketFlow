@@ -16,6 +16,7 @@ function ensureUserFile(): void {
       { id: "3", username: "wangwu", password: "123456", role: "dispatcher", displayName: "王五(调度员)" },
       { id: "4", username: "zhaoliu", password: "123456", role: "technician", displayName: "赵六(维修人员)", phone: "138-0000-0004" },
       { id: "5", username: "qianqi", password: "123456", role: "finance_staff", displayName: "钱七(财务)" },
+      { id: "6", username: "sunba", password: "123456", role: "warehouse_manager", displayName: "孙八(仓库管理员)" },
     ];
     writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
   }

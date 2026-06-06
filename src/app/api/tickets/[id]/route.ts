@@ -66,13 +66,23 @@ export async function PATCH(
     }
   }
 
-  // Only technician can set cost fields
+  // Only technician can set cost fields (warehouse_manager can set materialCost)
   if (
-    (body.materialCost !== undefined || body.laborCost !== undefined) &&
+    body.laborCost !== undefined &&
     user.role !== "technician"
   ) {
     return NextResponse.json(
-      { error: "仅维修人员可填写费用" },
+      { error: "仅维修人员可填写人工费用" },
+      { status: 403 }
+    );
+  }
+  if (
+    body.materialCost !== undefined &&
+    user.role !== "technician" &&
+    user.role !== "warehouse_manager"
+  ) {
+    return NextResponse.json(
+      { error: "仅维修人员或仓库管理员可填写材料费用" },
       { status: 403 }
     );
   }

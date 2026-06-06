@@ -39,10 +39,19 @@
     "displayName": "钱七(财务)"
   },
   {
+  {
     "id": "1780724883733",
     "username": "sjc",
     "password": "sjc029-183158",
     "role": "resident",
     "displayName": "sjc"
+  },
+  {
+    "id": "6",
+    "username": "sunba",
+    "password": "123456",
+    "role": "warehouse_manager",
+    "displayName": "孙八(仓库管理员)"
+  }
   }
 ]

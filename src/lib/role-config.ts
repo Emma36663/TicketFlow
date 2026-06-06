@@ -6,6 +6,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   dispatcher: "调度员",
   technician: "维修人员",
   finance_staff: "财务",
+  warehouse_manager: "仓库管理员",
 };
 
 export const ROLE_ROUTES: Record<UserRole, string> = {
@@ -14,6 +15,7 @@ export const ROLE_ROUTES: Record<UserRole, string> = {
   dispatcher: "/dispatch-center",
   technician: "/technician-portal",
   finance_staff: "/finance-center",
+  warehouse_manager: "/warehouse",
 };
 
 export const TEST_USERNAMES: Record<UserRole, string> = {
@@ -22,6 +24,7 @@ export const TEST_USERNAMES: Record<UserRole, string> = {
   dispatcher: "wangwu",
   technician: "zhaoliu",
   finance_staff: "qianqi",
+  warehouse_manager: "sunba",
 };
 
 /** ROLES array for dropdown selects */

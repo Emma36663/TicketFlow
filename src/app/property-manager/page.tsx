@@ -205,6 +205,18 @@ export default function PropertyManagerPage() {
                 <p className="text-sm text-primary mt-3">前往 →</p>
               </Link>
               <Link
+                href="/warehouse"
+                className="rounded-lg border border-border bg-card p-6 hover:border-primary hover:shadow-sm transition-colors group"
+              >
+                <h3 className="text-lg font-semibold group-hover:text-primary transition-colors">
+                  仓库管理
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  管理维修材料与出入库记录
+                </p>
+                <p className="text-sm text-primary mt-3">前往 →</p>
+              </Link>
+              <Link
                 href="/ticket-center"
                 className="rounded-lg border border-border bg-card p-6 hover:border-primary hover:shadow-sm transition-colors group"
               >

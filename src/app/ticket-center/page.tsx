@@ -14,6 +14,7 @@ import type { Ticket } from "@/lib/types";
 const NAV_DESC: Record<string, string> = {
   dispatchCenter: "分配技师、设置优先级",
   technicianPortal: "查看任务、更新进度",
+  warehouse: "材料出入库、费用传递",
   feedbackCenter: "评价服务、提交反馈",
   financeCenter: "费用审核、报表统计",
 };
@@ -67,6 +68,7 @@ export default function TicketCenterPage() {
     const links = [
       { role: "dispatcher" as const, key: "dispatchCenter" },
       { role: "technician" as const, key: "technicianPortal" },
+      { role: "warehouse_manager" as const, key: "warehouse" },
       { role: "resident" as const, key: "feedbackCenter" },
       { role: "finance_staff" as const, key: "financeCenter" },
     ];

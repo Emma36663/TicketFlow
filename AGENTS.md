@@ -35,6 +35,7 @@ export default function MyPage() {
 - `"property_manager"` — 物业管理员
 - `"dispatcher"` — 调度员
 - `"technician"` — 维修人员
+- `"warehouse_manager"` — 仓库管理员
 - `"finance_staff"` — 财务
 
 ## 重要规则

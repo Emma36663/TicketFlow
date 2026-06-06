@@ -78,6 +78,16 @@ function AppShell({ children }: { children: ReactNode }) {
                     {ROLE_LABELS[user.role]}
                   </span>
                 </span>
+                <Link
+                  href="/profile"
+                  className={`transition-colors ${
+                    pathname === "/profile"
+                      ? "text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  个人信息
+                </Link>
                 <button
                   onClick={logout}
                   className="text-muted-foreground hover:text-foreground transition-colors"

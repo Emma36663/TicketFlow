@@ -1,13 +1,27 @@
 "use client";
 
-import type { TicketPriority } from "@/lib/types";
+import type { TicketPriority, ProblemType } from "@/lib/types";
 
-interface TicketFormProps {
-  onSubmit: (data: { title: string; description: string; priority: TicketPriority; dueDate: string }) => void;
-  error?: string;
+export interface TicketFormData {
+  title: string;
+  description: string;
+  priority: TicketPriority;
+  dueDate: string;
+  room?: string;
+  phone?: string;
+  problemType?: ProblemType;
 }
 
-export function TicketForm({ onSubmit, error }: TicketFormProps) {
+interface TicketFormProps {
+  onSubmit: (data: TicketFormData) => void;
+  error?: string;
+  children?: React.ReactNode;
+  submitLabel?: string;
+  defaultRoom?: string;
+  defaultPhone?: string;
+}
+
+export function TicketForm({ onSubmit, error, children, submitLabel = "提交 Ticket", defaultRoom = "", defaultPhone = "" }: TicketFormProps) {
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -17,6 +31,9 @@ export function TicketForm({ onSubmit, error }: TicketFormProps) {
       description: formData.get("description") as string,
       priority: (formData.get("priority") as TicketPriority) || "medium",
       dueDate: (formData.get("dueDate") as string) || "",
+      room: (formData.get("room") as string) || defaultRoom || undefined,
+      phone: (formData.get("phone") as string) || defaultPhone || undefined,
+      problemType: (formData.get("problemType") as ProblemType) || undefined,
     });
     form.reset();
   }
@@ -44,6 +61,7 @@ export function TicketForm({ onSubmit, error }: TicketFormProps) {
           className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
         />
       </div>
+      {children}
       <div className="flex items-end gap-4">
         <div>
           <label className="block text-sm font-medium mb-1">优先级</label>
@@ -73,7 +91,7 @@ export function TicketForm({ onSubmit, error }: TicketFormProps) {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
-            提交 Ticket
+            {submitLabel}
           </button>
         </div>
       </div>

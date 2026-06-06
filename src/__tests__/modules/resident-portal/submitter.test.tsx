@@ -30,13 +30,19 @@ describe("Module 2 — Resident Portal", () => {
     await waitFor(() => expect(screen.getByText(/张三/)).toBeInTheDocument());
   });
 
-  it("shows empty state when no tickets", async () => {
+  it("shows link to my tickets page", async () => {
     const { default: Page } = await import("@/app/resident/page");
     render(<ToastProvider><Page /></ToastProvider>);
+    await waitFor(() => expect(screen.getByText("查看全部")).toBeInTheDocument());
+  });
+
+  it("my tickets page shows empty state when no tickets", async () => {
+    const { default: MyTicketsPage } = await import("@/app/resident/my-tickets/page");
+    render(<ToastProvider><MyTicketsPage /></ToastProvider>);
     await waitFor(() => expect(screen.getByText("还没有提交过报修工单")).toBeInTheDocument());
   });
 
-  it("displays submitted tickets after expanding group", async () => {
+  it("my tickets page displays submitted tickets after expanding group", async () => {
     const tickets = [{
       id: "1", title: "卫生间漏水", description: "", status: "submitted", priority: "high",
       assignee: "", assigneeId: "", submitter: "张三", submitterId: "1", dueDate: "",
@@ -44,8 +50,8 @@ describe("Module 2 — Resident Portal", () => {
       materialCost: 0, laborCost: 0, paymentStatus: "unpaid",
     }];
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
-    const { default: Page } = await import("@/app/resident/page");
-    render(<ToastProvider><Page /></ToastProvider>);
+    const { default: MyTicketsPage } = await import("@/app/resident/my-tickets/page");
+    render(<ToastProvider><MyTicketsPage /></ToastProvider>);
     const expandBtn = await screen.findByText("待调度");
     await userEvent.setup().click(expandBtn);
     await waitFor(() => expect(screen.getByText("卫生间漏水")).toBeInTheDocument());

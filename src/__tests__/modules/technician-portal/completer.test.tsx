@@ -1,3 +1,4 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToastProvider } from "@/components/toast";
@@ -36,7 +37,25 @@ describe("Module 5 — Technician Portal", () => {
     await waitFor(() => expect(screen.getByText("没有分配给你的工单")).toBeInTheDocument());
   });
 
-  it("shows '接单' for dispatched tickets", async () => {
+  it("renders three tabs: 待处理, 进行中, 已完成", async () => {
+    const tickets = [{
+      id: "1", title: "测试工单", description: "", status: "dispatched", priority: "high",
+      assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
+      createdAt: "2026-05-30T10:00:00Z", updatedAt: "2026-05-30T10:00:00Z",
+      materialCost: 0, laborCost: 0, paymentStatus: "unpaid",
+    }];
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
+    const { default: Page } = await import("@/app/technician-portal/page");
+    render(<ToastProvider><Page /></ToastProvider>);
+    await waitFor(() => {
+      // Tab bar buttons and section header both contain these labels
+      expect(screen.getAllByText("待处理").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("进行中").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("已完成").length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  it("shows '接单' for dispatched tickets on pending tab", async () => {
     const tickets = [{
       id: "1", title: "修理水管", description: "", status: "dispatched", priority: "high",
       assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
@@ -49,7 +68,7 @@ describe("Module 5 — Technician Portal", () => {
     await waitFor(() => expect(screen.getByText("接单")).toBeInTheDocument());
   });
 
-  it("shows '标记完成' for doing tickets", async () => {
+  it("shows '标记完成' for doing tickets on doing tab", async () => {
     const tickets = [{
       id: "1", title: "修理水管", description: "", status: "doing", priority: "high",
       assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
@@ -59,6 +78,11 @@ describe("Module 5 — Technician Portal", () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
     const { default: Page } = await import("@/app/technician-portal/page");
     render(<ToastProvider><Page /></ToastProvider>);
+
+    // Switch to "进行中" tab
+    await waitFor(() => expect(screen.getByText("进行中")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByText("进行中"));
+
     await waitFor(() => expect(screen.getByText("标记完成")).toBeInTheDocument());
   });
 
@@ -73,6 +97,9 @@ describe("Module 5 — Technician Portal", () => {
     const { default: Page } = await import("@/app/technician-portal/page");
     render(<ToastProvider><Page /></ToastProvider>);
 
+    // Switch to "进行中" tab
+    await waitFor(() => expect(screen.getByText("进行中")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByText("进行中"));
     await waitFor(() => expect(screen.getByText("标记完成")).toBeInTheDocument());
     await userEvent.setup().click(screen.getByText("标记完成"));
 
@@ -80,7 +107,7 @@ describe("Module 5 — Technician Portal", () => {
     expect(screen.getByText("取消")).toBeInTheDocument();
   });
 
-  // ── Photo upload tests ──────────────────────────────────
+  // ── Photo upload tests (completed tab) ─────────────────
 
   it("shows photo upload area for completed tickets", async () => {
     const tickets = [{
@@ -92,6 +119,10 @@ describe("Module 5 — Technician Portal", () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
     const { default: Page } = await import("@/app/technician-portal/page");
     render(<ToastProvider><Page /></ToastProvider>);
+
+    // Switch to "已完成" tab
+    await waitFor(() => expect(screen.getByText("已完成")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByText("已完成"));
 
     await waitFor(() => {
       expect(screen.getByText("维修前")).toBeInTheDocument();
@@ -109,6 +140,10 @@ describe("Module 5 — Technician Portal", () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
     const { default: Page } = await import("@/app/technician-portal/page");
     render(<ToastProvider><Page /></ToastProvider>);
+
+    // Switch to "已完成" tab
+    await waitFor(() => expect(screen.getByText("已完成")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByText("已完成"));
 
     await waitFor(() => {
       const uploadButtons = screen.getAllByText("上传照片");
@@ -129,41 +164,13 @@ describe("Module 5 — Technician Portal", () => {
     const { default: Page } = await import("@/app/technician-portal/page");
     render(<ToastProvider><Page /></ToastProvider>);
 
+    // Switch to "已完成" tab
+    await waitFor(() => expect(screen.getByText("已完成")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByText("已完成"));
+
     await waitFor(() => {
-      // Should show images instead of "上传照片" buttons
       const images = screen.getAllByRole("img");
       expect(images.length).toBeGreaterThanOrEqual(2);
-    });
-  });
-
-  // ── Section tabs ───────────────────────────────────────
-
-  it("renders section headers for 待处理, 进行中, 已完成", async () => {
-    const tickets = [
-      { id: "1", title: "待处理工单", description: "", status: "dispatched", priority: "high",
-        assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
-        createdAt: "2026-05-30T10:00:00Z", updatedAt: "2026-05-30T10:00:00Z",
-        materialCost: 0, laborCost: 0, paymentStatus: "unpaid" },
-      { id: "2", title: "进行中工单", description: "", status: "doing", priority: "high",
-        assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
-        createdAt: "2026-05-30T10:00:00Z", updatedAt: "2026-05-30T10:00:00Z",
-        materialCost: 0, laborCost: 0, paymentStatus: "unpaid" },
-      { id: "3", title: "已完工单", description: "", status: "completed", priority: "high",
-        assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
-        createdAt: "2026-05-30T10:00:00Z", updatedAt: "2026-05-30T10:00:00Z",
-        materialCost: 100, laborCost: 50, paymentStatus: "unpaid" },
-    ];
-    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response);
-    const { default: Page } = await import("@/app/technician-portal/page");
-    render(<ToastProvider><Page /></ToastProvider>);
-
-    await waitFor(() => {
-      const headers = screen.getAllByText("待处理");
-      expect(headers.length).toBeGreaterThanOrEqual(1);
-      const doingHeaders = screen.getAllByText("进行中");
-      expect(doingHeaders.length).toBeGreaterThanOrEqual(1);
-      const completedHeaders = screen.getAllByText("已完成");
-      expect(completedHeaders.length).toBeGreaterThanOrEqual(1);
     });
   });
 });

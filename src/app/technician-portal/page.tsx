@@ -6,32 +6,15 @@ import { useRequireAuth } from "@/components/session-provider";
 import { useToast } from "@/components/toast";
 import { TicketCard } from "@/components/ticket-card";
 
-// ── Section Header Component ────────────────────────────
+// ── Tab type ──────────────────────────────────────────────
 
-function SectionHeader({
-  title,
-  count,
-  variant,
-}: {
-  title: string;
-  count: number;
-  variant: "red" | "blue" | "yellow" | "green" | "gray";
-}) {
-  const colors: Record<string, string> = {
-    red: "text-red-700 border-red-300 bg-red-50",
-    blue: "text-blue-700 border-blue-300 bg-blue-50",
-    yellow: "text-yellow-700 border-yellow-300 bg-yellow-50",
-    green: "text-green-700 border-green-300 bg-green-50",
-    gray: "text-gray-500 border-gray-200 bg-gray-50",
-  };
+type TabKey = "pending" | "doing" | "completed";
 
-  return (
-    <div className={`flex items-center gap-2 mb-3 px-3 py-2 rounded-md border ${colors[variant]}`}>
-      <h3 className="font-semibold text-sm">{title}</h3>
-      <span className="text-xs opacity-75">({count})</span>
-    </div>
-  );
-}
+const TABS: { key: TabKey; label: string }[] = [
+  { key: "pending", label: "待处理" },
+  { key: "doing", label: "进行中" },
+  { key: "completed", label: "已完成" },
+];
 
 // ── Main Page ────────────────────────────────────────────
 
@@ -44,12 +27,13 @@ export default function TechnicianPage() {
   const [costEditing, setCostEditing] = useState<string | null>(null);
   const [costs, setCosts] = useState({ materialCost: "", laborCost: "" });
 
-  // New state for UX features
+  // Tab / UX state
+  const [activeTab, setActiveTab] = useState<TabKey>("pending");
   const [returnEditId, setReturnEditId] = useState<string | null>(null);
   const [returnReason, setReturnReason] = useState("");
   const [showAllCompleted, setShowAllCompleted] = useState(false);
 
-  // Photo upload state: ticketId -> "before" | "after" | null
+  // Photo upload state
   const [photoEditing, setPhotoEditing] = useState<{
     ticketId: string;
     slot: "before" | "after";
@@ -99,6 +83,14 @@ export default function TechnicianPage() {
     ? completedTickets
     : completedTickets.slice(0, 3);
 
+  // ── Tab counts ──────────────────────────────────────────
+
+  const tabCounts: Record<TabKey, number> = useMemo(() => ({
+    pending: pendingTickets.length,
+    doing: doingTickets.length + reworkTickets.length,
+    completed: completedTickets.length,
+  }), [pendingTickets.length, doingTickets.length, reworkTickets.length, completedTickets.length]);
+
   // ── Actions ─────────────────────────────────────────────
 
   async function handleAction(ticketId: string, newStatus: string) {
@@ -110,7 +102,6 @@ export default function TechnicianPage() {
       const materialCost = parseFloat(costs.materialCost) || 0;
       const laborCost = parseFloat(costs.laborCost) || 0;
 
-      // Fee validation: materialCost + laborCost must be > 0
       if (materialCost + laborCost <= 0) {
         setActing(null);
         toast.error("请填写材料费或人工费，至少一项费用大于 0");
@@ -180,7 +171,6 @@ export default function TechnicianPage() {
     setActing(ticketId);
     setErrors((e) => ({ ...e, [ticketId]: "" }));
 
-    // Convert file to base64 data URL
     const reader = new FileReader();
     const base64 = await new Promise<string>((resolve, reject) => {
       reader.onload = () => resolve(reader.result as string);
@@ -200,7 +190,6 @@ export default function TechnicianPage() {
       setErrors((e) => ({ ...e, [ticketId]: data.error || "上传失败" }));
       toast.error(data.error || "上传失败");
     } else {
-      // Optimistic local update
       setTickets((prev) =>
         prev.map((t) => (t.id === ticketId ? { ...t, [field]: base64 } : t))
       );
@@ -284,7 +273,7 @@ export default function TechnicianPage() {
           </div>
         </div>
 
-        {/* File input overlay when editing */}
+        {/* File input overlay */}
         {photoEditing && photoEditing.ticketId === ticket.id && (
           <div className="mt-2 flex items-center gap-2">
             <input
@@ -373,9 +362,7 @@ export default function TechnicianPage() {
         </div>
         <div className="flex justify-end gap-2">
           <button
-            onClick={() => {
-              setCostEditing(null);
-            }}
+            onClick={() => setCostEditing(null)}
             className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted transition-colors"
           >
             取消
@@ -396,13 +383,8 @@ export default function TechnicianPage() {
   }
 
   function renderDoingActions(ticket: Ticket) {
-    if (costEditing === ticket.id) {
-      return renderCostEdit(ticket);
-    }
-
-    if (returnEditId === ticket.id) {
-      return renderCannotCompleteInput(ticket.id);
-    }
+    if (costEditing === ticket.id) return renderCostEdit(ticket);
+    if (returnEditId === ticket.id) return renderCannotCompleteInput(ticket.id);
 
     return (
       <div className="flex justify-end gap-2">
@@ -436,7 +418,6 @@ export default function TechnicianPage() {
   }
 
   function renderActions(ticket: Ticket) {
-    // Shared error banner
     const errorBanner = errors[ticket.id] ? (
       <div className="rounded-md bg-red-50 border border-red-200 p-2 text-sm text-red-700 mb-2">
         {errors[ticket.id]}
@@ -491,6 +472,23 @@ export default function TechnicianPage() {
     return null;
   }
 
+  function renderTicketList(list: Ticket[], emptyText: string) {
+    if (list.length === 0) {
+      return (
+        <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+          {emptyText}
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-3">
+        {list.map((ticket) => (
+          <TicketCard key={ticket.id} ticket={ticket} actions={renderActions(ticket)} />
+        ))}
+      </div>
+    );
+  }
+
   // ── Render ──────────────────────────────────────────────
 
   if (loading || !user) {
@@ -513,76 +511,116 @@ export default function TechnicianPage() {
           没有分配给你的工单
         </div>
       ) : (
-        <div className="space-y-6">
-          {/* ── 需返修（红色高亮） ── */}
-          {reworkTickets.length > 0 && (
+        <>
+          {/* ── Tab Bar ── */}
+          <div className="flex border-b border-border mb-6">
+            {TABS.map((tab) => {
+              const count = tabCounts[tab.key];
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`relative px-6 py-2.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "text-primary border-b-2 border-primary"
+                      : "text-muted-foreground hover:text-foreground border-b-2 border-transparent"
+                  }`}
+                >
+                  {tab.label}
+                  {count > 0 && (
+                    <span className={`ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 rounded-full text-xs ${
+                      isActive ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+                    }`}>
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* ── Tab Content ── */}
+
+          {/* 待处理 */}
+          {activeTab === "pending" && (
             <div>
-              <SectionHeader title="需返修" count={reworkTickets.length} variant="red" />
-              <div className="space-y-3">
-                {reworkTickets.map((ticket) => (
-                  <div
-                    key={ticket.id}
-                    className="rounded-lg border-2 border-red-500 bg-red-50 p-3"
-                  >
-                    <TicketCard ticket={ticket} actions={renderActions(ticket)} />
+              <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-md border text-blue-700 border-blue-300 bg-blue-50">
+                <h3 className="font-semibold text-sm">待处理</h3>
+                <span className="text-xs opacity-75">({pendingTickets.length})</span>
+              </div>
+              {renderTicketList(pendingTickets, "暂无待处理的工单")}
+            </div>
+          )}
+
+          {/* 进行中 */}
+          {activeTab === "doing" && (
+            <div>
+              {/* 需返修（红色高亮） */}
+              {reworkTickets.length > 0 && (
+                <div className="mb-4">
+                  <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-md border text-red-700 border-red-300 bg-red-50">
+                    <h3 className="font-semibold text-sm">需返修</h3>
+                    <span className="text-xs opacity-75">({reworkTickets.length})</span>
                   </div>
-                ))}
+                  <div className="space-y-3">
+                    {reworkTickets.map((ticket) => (
+                      <div
+                        key={ticket.id}
+                        className="rounded-lg border-2 border-red-500 bg-red-50 p-3"
+                      >
+                        <TicketCard ticket={ticket} actions={renderActions(ticket)} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-md border text-yellow-700 border-yellow-300 bg-yellow-50">
+                <h3 className="font-semibold text-sm">进行中</h3>
+                <span className="text-xs opacity-75">({doingTickets.length})</span>
               </div>
+              {renderTicketList(doingTickets, "暂无进行中的工单")}
             </div>
           )}
 
-          {/* ── 待处理 ── */}
-          {pendingTickets.length > 0 && (
+          {/* 已完成 */}
+          {activeTab === "completed" && (
             <div>
-              <SectionHeader title="待处理" count={pendingTickets.length} variant="blue" />
-              <div className="space-y-3">
-                {pendingTickets.map((ticket) => (
-                  <TicketCard key={ticket.id} ticket={ticket} actions={renderActions(ticket)} />
-                ))}
+              <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-md border text-green-700 border-green-300 bg-green-50">
+                <h3 className="font-semibold text-sm">已完成</h3>
+                <span className="text-xs opacity-75">({completedTickets.length})</span>
               </div>
+              {completedTickets.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+                  暂无已完成的工单
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {visibleCompleted.map((ticket) => (
+                    <TicketCard key={ticket.id} ticket={ticket} actions={renderActions(ticket)} />
+                  ))}
+                  {completedTickets.length > 3 && !showAllCompleted && (
+                    <button
+                      onClick={() => setShowAllCompleted(true)}
+                      className="w-full rounded-md border border-dashed border-border py-2 text-sm text-muted-foreground hover:bg-muted/50 transition-colors"
+                    >
+                      查看更多已完成工单 ({completedTickets.length - 3})
+                    </button>
+                  )}
+                  {showAllCompleted && completedTickets.length > 3 && (
+                    <button
+                      onClick={() => setShowAllCompleted(false)}
+                      className="w-full rounded-md border border-dashed border-border py-2 text-sm text-muted-foreground hover:bg-muted/50 transition-colors"
+                    >
+                      收起
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
-
-          {/* ── 进行中 ── */}
-          {doingTickets.length > 0 && (
-            <div>
-              <SectionHeader title="进行中" count={doingTickets.length} variant="yellow" />
-              <div className="space-y-3">
-                {doingTickets.map((ticket) => (
-                  <TicketCard key={ticket.id} ticket={ticket} actions={renderActions(ticket)} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ── 已完成（折叠） ── */}
-          {completedTickets.length > 0 && (
-            <div>
-              <SectionHeader title="已完成" count={completedTickets.length} variant="green" />
-              <div className="space-y-3">
-                {visibleCompleted.map((ticket) => (
-                  <TicketCard key={ticket.id} ticket={ticket} actions={renderActions(ticket)} />
-                ))}
-                {completedTickets.length > 3 && !showAllCompleted && (
-                  <button
-                    onClick={() => setShowAllCompleted(true)}
-                    className="w-full rounded-md border border-dashed border-border py-2 text-sm text-muted-foreground hover:bg-muted/50 transition-colors"
-                  >
-                    查看更多已完成工单 ({completedTickets.length - 3})
-                  </button>
-                )}
-                {showAllCompleted && completedTickets.length > 3 && (
-                  <button
-                    onClick={() => setShowAllCompleted(false)}
-                    className="w-full rounded-md border border-dashed border-border py-2 text-sm text-muted-foreground hover:bg-muted/50 transition-colors"
-                  >
-                    收起
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+        </>
       )}
     </div>
   );

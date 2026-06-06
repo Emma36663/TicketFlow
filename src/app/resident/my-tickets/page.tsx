@@ -11,7 +11,7 @@ const TICKET_GROUPS: { key: string; label: string; statuses: TicketStatus[] }[] 
   { key: "submitted", label: "待调度", statuses: ["submitted"] },
   { key: "in_progress", label: "维修中", statuses: ["dispatched", "doing"] },
   { key: "waiting_feedback", label: "待评价", statuses: ["waiting_feedback"] },
-  { key: "done", label: "已完成", statuses: ["done", "completed"] },
+  { key: "done", label: "已完成", statuses: ["completed"] },
 ];
 
 export default function MyTicketsPage() {

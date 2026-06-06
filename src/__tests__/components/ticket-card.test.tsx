@@ -16,6 +16,9 @@ const baseTicket: Ticket = {
   dueDate: "",
   createdAt: "2026-05-30T10:00:00.000Z",
   updatedAt: "2026-05-30T10:00:00.000Z",
+  materialCost: 0,
+  laborCost: 0,
+  paymentStatus: "unpaid",
 };
 
 describe("TicketCard", () => {
@@ -57,10 +60,10 @@ describe("TicketCard", () => {
   it("does not show overdue for completed tickets", () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    const ticket = {
+    const ticket: Ticket = {
       ...baseTicket,
       dueDate: yesterday.toISOString().split("T")[0],
-      status: "done" as const,
+      status: "completed",
     };
     render(<TicketCard ticket={ticket} />);
     expect(screen.queryByText(/已逾期/)).not.toBeInTheDocument();

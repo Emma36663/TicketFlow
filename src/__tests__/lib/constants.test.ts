@@ -8,7 +8,7 @@ describe("constants", () => {
       expect(STATUS_LABELS.submitted).toBeTruthy();
       expect(STATUS_LABELS.dispatched).toBeTruthy();
       expect(STATUS_LABELS.doing).toBeTruthy();
-      expect(STATUS_LABELS.done).toBeTruthy();
+      expect(STATUS_LABELS.completed).toBeTruthy();
     });
 
     it("returns Chinese strings", () => {

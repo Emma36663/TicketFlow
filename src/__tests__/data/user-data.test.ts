@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { writeFileSync, unlinkSync, existsSync } from "fs";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { writeFileSync, unlinkSync, existsSync, readFileSync } from "fs";
 import { join } from "path";
 import type { User } from "@/lib/types";
 
@@ -10,7 +10,7 @@ let backup: string | null = null;
 
 beforeEach(() => {
   if (existsSync(USER_FILE)) {
-    backup = require("fs").readFileSync(USER_FILE, "utf-8");
+    backup = readFileSync(USER_FILE, "utf-8");
   }
   writeFileSync(USER_FILE, "[]", "utf-8");
 });
@@ -43,7 +43,7 @@ describe("user-data", () => {
     it("returns user for valid credentials", async () => {
       // seed a user for auth test
       const seed: User[] = [
-        { id: "1", username: "testuser", password: "pass123", role: "submitter", displayName: "测试" },
+        { id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" },
       ];
       writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
 
@@ -56,7 +56,7 @@ describe("user-data", () => {
 
     it("returns null for wrong password", async () => {
       const seed: User[] = [
-        { id: "1", username: "testuser", password: "pass123", role: "submitter", displayName: "测试" },
+        { id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" },
       ];
       writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
 
@@ -66,7 +66,7 @@ describe("user-data", () => {
 
     it("returns null for wrong username", async () => {
       const seed: User[] = [
-        { id: "1", username: "testuser", password: "pass123", role: "submitter", displayName: "测试" },
+        { id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" },
       ];
       writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
 
@@ -78,16 +78,16 @@ describe("user-data", () => {
   describe("getUsersByRole", () => {
     it("filters users by role", async () => {
       const seed: User[] = [
-        { id: "1", username: "a", password: "1", role: "submitter", displayName: "A" },
+        { id: "1", username: "a", password: "1", role: "resident", displayName: "A" },
         { id: "2", username: "b", password: "1", role: "dispatcher", displayName: "B" },
-        { id: "3", username: "c", password: "1", role: "completer", displayName: "C" },
+        { id: "3", username: "c", password: "1", role: "technician", displayName: "C" },
       ];
       writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
 
       const { getUsersByRole } = await import("@/lib/user-data");
-      const completers = getUsersByRole("completer");
-      expect(completers).toHaveLength(1);
-      expect(completers[0].username).toBe("c");
+      const technicians = getUsersByRole("technician");
+      expect(technicians).toHaveLength(1);
+      expect(technicians[0].username).toBe("c");
     });
   });
 });

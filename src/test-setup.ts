@@ -2,7 +2,6 @@ import "@testing-library/jest-dom/vitest";
 
 // jsdom does not implement AnimationEvent; polyfill it so React's synthetic
 // event system can dispatch animationend to onAnimationEnd handlers.
-// https://github.com/jsdom/jsdom/issues/2519
 if (typeof AnimationEvent === "undefined") {
   class AnimationEventPolyfill extends Event {
     readonly animationName: string;

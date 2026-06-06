@@ -49,6 +49,12 @@ export default function TechnicianPage() {
   const [returnReason, setReturnReason] = useState("");
   const [showAllCompleted, setShowAllCompleted] = useState(false);
 
+  // Photo upload state: ticketId -> "before" | "after" | null
+  const [photoEditing, setPhotoEditing] = useState<{
+    ticketId: string;
+    slot: "before" | "after";
+  } | null>(null);
+
   const fetchTickets = useCallback(async () => {
     const res = await fetch("/api/tickets");
     if (res.ok) setTickets(await res.json());
@@ -76,7 +82,7 @@ export default function TechnicianPage() {
         pending.push(t);
       } else if (t.status === "doing") {
         doing.push(t);
-      } else if (t.status === "waiting_feedback" || t.status === "completed") {
+      } else if (t.status === "waiting_feedback" || t.status === "completed" || t.status === "done") {
         completed.push(t);
       }
     }
@@ -130,7 +136,7 @@ export default function TechnicianPage() {
       if (newStatus === "waiting_feedback") {
         toast.success("工单已完成，等待住户确认");
       } else if (newStatus === "doing") {
-        toast.info("维修已开始");
+        toast.info("已接单，开始维修");
       }
     }
 
@@ -168,7 +174,141 @@ export default function TechnicianPage() {
     fetchTickets();
   }
 
+  // ── Photo Upload ────────────────────────────────────────
+
+  async function handlePhotoUpload(ticketId: string, slot: "before" | "after", file: File) {
+    setActing(ticketId);
+    setErrors((e) => ({ ...e, [ticketId]: "" }));
+
+    // Convert file to base64 data URL
+    const reader = new FileReader();
+    const base64 = await new Promise<string>((resolve, reject) => {
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(new Error("读取文件失败"));
+      reader.readAsDataURL(file);
+    });
+
+    const field = slot === "before" ? "beforePhoto" : "afterPhoto";
+    const res = await fetch(`/api/tickets/${ticketId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ [field]: base64 }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json();
+      setErrors((e) => ({ ...e, [ticketId]: data.error || "上传失败" }));
+      toast.error(data.error || "上传失败");
+    } else {
+      // Optimistic local update
+      setTickets((prev) =>
+        prev.map((t) => (t.id === ticketId ? { ...t, [field]: base64 } : t))
+      );
+      toast.success(slot === "before" ? "维修前照片已上传" : "维修后照片已上传");
+    }
+
+    setActing(null);
+    setPhotoEditing(null);
+  }
+
   // ── Render Helpers ─────────────────────────────────────
+
+  function renderPhotoSection(ticket: Ticket) {
+    return (
+      <div>
+        <div className="grid grid-cols-2 gap-3">
+          {/* 维修前 */}
+          <div className="rounded-md border border-border bg-gray-50/50 p-2">
+            <p className="text-xs text-muted-foreground mb-1 font-medium">维修前</p>
+            {ticket.beforePhoto ? (
+              <div className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={ticket.beforePhoto}
+                  alt="维修前照片"
+                  className="w-full h-24 object-cover rounded"
+                />
+                <button
+                  onClick={() => setPhotoEditing({ ticketId: ticket.id, slot: "before" })}
+                  disabled={acting === ticket.id}
+                  className="mt-1 text-xs text-primary hover:underline disabled:opacity-50"
+                >
+                  更换照片
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setPhotoEditing({ ticketId: ticket.id, slot: "before" })}
+                disabled={acting === ticket.id}
+                className="w-full h-24 flex items-center justify-center rounded border border-dashed border-border text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
+              >
+                <svg className="w-5 h-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                上传照片
+              </button>
+            )}
+          </div>
+
+          {/* 维修后 */}
+          <div className="rounded-md border border-border bg-gray-50/50 p-2">
+            <p className="text-xs text-muted-foreground mb-1 font-medium">维修后</p>
+            {ticket.afterPhoto ? (
+              <div className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={ticket.afterPhoto}
+                  alt="维修后照片"
+                  className="w-full h-24 object-cover rounded"
+                />
+                <button
+                  onClick={() => setPhotoEditing({ ticketId: ticket.id, slot: "after" })}
+                  disabled={acting === ticket.id}
+                  className="mt-1 text-xs text-primary hover:underline disabled:opacity-50"
+                >
+                  更换照片
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setPhotoEditing({ ticketId: ticket.id, slot: "after" })}
+                disabled={acting === ticket.id}
+                className="w-full h-24 flex items-center justify-center rounded border border-dashed border-border text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
+              >
+                <svg className="w-5 h-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                上传照片
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* File input overlay when editing */}
+        {photoEditing && photoEditing.ticketId === ticket.id && (
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  handlePhotoUpload(ticket.id, photoEditing.slot, file);
+                }
+              }}
+              className="text-xs flex-1"
+            />
+            <button
+              onClick={() => setPhotoEditing(null)}
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              取消
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   function renderCannotCompleteInput(ticketId: string) {
     return (
@@ -315,7 +455,7 @@ export default function TechnicianPage() {
               disabled={acting === ticket.id}
               className="inline-flex items-center gap-1 rounded-md bg-blue-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-blue-600 disabled:opacity-50 transition-colors"
             >
-              开始维修
+              接单
             </button>
           </div>
         </>
@@ -337,11 +477,14 @@ export default function TechnicianPage() {
       );
     }
 
-    if (ticket.status === "waiting_feedback" || ticket.status === "completed") {
+    if (ticket.status === "waiting_feedback" || ticket.status === "completed" || ticket.status === "done") {
       return (
-        <div className="flex justify-end">
-          <span className="text-sm text-green-600 font-medium">已完成</span>
-        </div>
+        <>
+          <div className="flex justify-end mb-3">
+            <span className="text-sm text-green-600 font-medium">已完成</span>
+          </div>
+          {renderPhotoSection(ticket)}
+        </>
       );
     }
 

@@ -56,6 +56,10 @@ export interface Ticket {
   problemType?: string;
   address?: string;
   attachments?: Attachment[];
+  /** 维修前照片（base64 data URL） */
+  beforePhoto?: string;
+  /** 维修后照片（base64 data URL） */
+  afterPhoto?: string;
 }
 
 // ── Asset Types ─────────────────────────────────────────────

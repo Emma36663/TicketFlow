@@ -4,13 +4,26 @@ import type { User } from "@/lib/types";
 
 // ── Session Management ──────────────────────────────────────
 
-/** In-memory session store: sessionToken → userId */
-const sessionStore = new Map<string, string>();
+/**
+ * In-memory session store: sessionToken → userId
+ * Uses globalThis to survive Turbopack module isolation across API routes.
+ */
+declare global {
+   
+  var __sessionStore: Map<string, string> | undefined;
+}
+
+function getSessionStore(): Map<string, string> {
+  if (!globalThis.__sessionStore) {
+    globalThis.__sessionStore = new Map();
+  }
+  return globalThis.__sessionStore;
+}
 
 /** Generate a cryptographically random session token */
 export function createSession(userId: string): string {
   const token = crypto.randomUUID();
-  sessionStore.set(token, userId);
+  getSessionStore().set(token, userId);
   return token;
 }
 
@@ -19,7 +32,7 @@ export function getSessionUser(request: NextRequest): User | null {
   const token = request.cookies.get("tf_session")?.value;
   if (!token) return null;
 
-  const userId = sessionStore.get(token);
+  const userId = getSessionStore().get(token);
   if (!userId) return null;
 
   return getUserById(userId) ?? null;
@@ -27,7 +40,7 @@ export function getSessionUser(request: NextRequest): User | null {
 
 /** Destroy a session token */
 export function destroySession(token: string): void {
-  sessionStore.delete(token);
+  getSessionStore().delete(token);
 }
 
 // ── Cookie Helpers ──────────────────────────────────────────

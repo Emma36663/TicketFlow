@@ -6,6 +6,7 @@ import { X, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { Ticket } from "@/lib/types";
 import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS } from "@/lib/constants";
+import { ROLE_ROUTES } from "@/lib/role-config";
 
 interface TicketDetailDialogProps {
   ticket: Ticket | null;
@@ -70,12 +71,12 @@ type NavButton = {
 function getNavButton(status: string): NavButton {
   switch (status) {
     case "submitted":
-      return { label: "前往调度中心", href: "/dispatch-center" };
+      return { label: "前往调度中心", href: ROLE_ROUTES.dispatcher };
     case "dispatched":
     case "doing":
-      return { label: "查看技师进度", href: "/technician-portal" };
+      return { label: "查看技师进度", href: ROLE_ROUTES.technician };
     case "waiting_feedback":
-      return { label: "查看反馈", href: "/feedback-center" };
+      return { label: "查看反馈", href: ROLE_ROUTES.resident };
     default:
       return null;
   }

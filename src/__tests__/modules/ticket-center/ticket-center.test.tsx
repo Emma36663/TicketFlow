@@ -13,7 +13,7 @@ const mockUseSession = vi.fn();
 vi.mock("@/components/session-provider", () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => children,
   useSession: () => mockUseSession(),
-  useRequireAuth: () => () => ({ user: authUser, loading: false }),
+  useRequireAuth: () => ({ user: authUser, loading: false }),
 }));
 
 const authUser = { id: "2", username: "lisi", role: "dispatcher", displayName: "李四" };

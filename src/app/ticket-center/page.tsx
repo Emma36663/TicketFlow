@@ -1,28 +1,25 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight, ClipboardList, ArrowRightCircle } from "lucide-react";
-import { useSession } from "@/components/session-provider";
+import { AuthGuard } from "@/components/auth-guard";
 import { TicketCard } from "@/components/ticket-card";
 import { TicketFilters } from "@/components/ticket-filters";
 import { TicketDetailDialog } from "@/components/ticket-detail-dialog";
 import { useToast } from "@/components/toast";
 import { STATUS_LABELS } from "@/lib/constants";
-import type { Ticket } from "@/lib/types";
+import { ROLE_ROUTES } from "@/lib/role-config";
+import type { Ticket, UserRole } from "@/lib/types";
 
-const NAV_LINKS = [
-  { href: "/dispatch-center", label: "调度中心", desc: "分配技师、设置优先级" },
-  { href: "/technician-portal", label: "技师门户", desc: "查看任务、更新进度" },
-  { href: "/feedback-center", label: "反馈中心", desc: "评价服务、提交反馈" },
-  { href: "/finance-center", label: "财务中心", desc: "费用审核、报表统计" },
+const WORKFLOW_LINKS: { role: UserRole; label: string; desc: string }[] = [
+  { role: "dispatcher", label: "调度中心", desc: "分配技师、设置优先级" },
+  { role: "technician", label: "技师门户", desc: "查看任务、更新进度" },
+  { role: "resident", label: "反馈中心", desc: "评价服务、提交反馈" },
+  { role: "finance_staff", label: "财务中心", desc: "费用审核、报表统计" },
 ];
 
 export default function TicketCenterPage() {
-  const { user, loading } = useSession();
-  const router = useRouter();
-
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -33,12 +30,6 @@ export default function TicketCenterPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const toast = useToast();
 
-  // 认证检查：未登录跳转登录页
-  useEffect(() => {
-    if (loading) return;
-    if (!user) router.replace("/login");
-  }, [user, loading, router]);
-
   // 获取工单数据
   const fetchTickets = useCallback(async () => {
     const res = await fetch("/api/tickets");
@@ -46,33 +37,35 @@ export default function TicketCenterPage() {
   }, []);
 
   useEffect(() => {
-    if (user) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
-      fetchTickets();
-    }
-  }, [user, fetchTickets]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data fetch
+    fetchTickets();
+  }, [fetchTickets]);
 
-  // 客户端筛选
-  const filteredTickets = tickets.filter((t) => {
-    const matchesSearch =
-      !searchQuery ||
-      t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = !statusFilter || t.status === statusFilter;
-    const matchesPriority = !priorityFilter || t.priority === priorityFilter;
-    // 日期范围筛选
-    let matchesDateRange = true;
-    if (dateFrom || dateTo) {
-      const ticketDate = new Date(t.createdAt);
-      if (dateFrom && ticketDate < new Date(dateFrom)) matchesDateRange = false;
-      if (dateTo) {
-        const endOfDay = new Date(dateTo);
-        endOfDay.setHours(23, 59, 59, 999);
-        if (ticketDate > endOfDay) matchesDateRange = false;
-      }
-    }
-    return matchesSearch && matchesStatus && matchesPriority && matchesDateRange;
-  });
+  // 客户端筛选（useMemo 优化，避免每次渲染重新计算）
+  const filteredTickets = useMemo(
+    () =>
+      tickets.filter((t) => {
+        const matchesSearch =
+          !searchQuery ||
+          t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          t.description.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesStatus = !statusFilter || t.status === statusFilter;
+        const matchesPriority = !priorityFilter || t.priority === priorityFilter;
+        // 日期范围筛选
+        let matchesDateRange = true;
+        if (dateFrom || dateTo) {
+          const ticketDate = new Date(t.createdAt);
+          if (dateFrom && ticketDate < new Date(dateFrom)) matchesDateRange = false;
+          if (dateTo) {
+            const endOfDay = new Date(dateTo);
+            endOfDay.setHours(23, 59, 59, 999);
+            if (ticketDate > endOfDay) matchesDateRange = false;
+          }
+        }
+        return matchesSearch && matchesStatus && matchesPriority && matchesDateRange;
+      }),
+    [tickets, searchQuery, statusFilter, priorityFilter, dateFrom, dateTo],
+  );
 
   // CSV 导出
   const handleExportCSV = useCallback(() => {
@@ -89,7 +82,7 @@ export default function TicketCenterPage() {
           fee.toString(),
         ];
       });
-      const BOM = "\uFEFF";
+      const BOM = "﻿";
       const escapeCsv = (v: string) => `"${v.replace(/"/g, '""')}"`;
       const csvContent =
         BOM +
@@ -111,115 +104,111 @@ export default function TicketCenterPage() {
     }
   }, [filteredTickets, toast]);
 
-  if (loading || !user) {
-    return (
-      <div className="flex items-center justify-center min-h-[80vh] text-muted-foreground">
-        加载中...
-      </div>
-    );
-  }
-
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      {/* 页面标题 */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <ClipboardList className="w-6 h-6" />
-          工单中心
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          查看和管理所有工单
-        </p>
-      </div>
+    <AuthGuard>
+      {() => (
+        <main className="mx-auto max-w-3xl px-4 py-8">
+          {/* 页面标题 */}
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold flex items-center gap-2">
+              <ClipboardList className="w-6 h-6" />
+              工单中心
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              查看和管理所有工单
+            </p>
+          </div>
 
-      {/* 搜索和筛选 */}
-      <div className="mb-4">
-        <TicketFilters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          statusFilter={statusFilter}
-          onStatusChange={setStatusFilter}
-          priorityFilter={priorityFilter}
-          onPriorityChange={setPriorityFilter}
-          dateFrom={dateFrom}
-          onDateFromChange={setDateFrom}
-          dateTo={dateTo}
-          onDateToChange={setDateTo}
-          onExport={handleExportCSV}
-        />
-      </div>
+          {/* 搜索和筛选 */}
+          <div className="mb-4">
+            <TicketFilters
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              statusFilter={statusFilter}
+              onStatusChange={setStatusFilter}
+              priorityFilter={priorityFilter}
+              onPriorityChange={setPriorityFilter}
+              dateFrom={dateFrom}
+              onDateFromChange={setDateFrom}
+              dateTo={dateTo}
+              onDateToChange={setDateTo}
+              onExport={handleExportCSV}
+            />
+          </div>
 
-      {/* 结果计数 */}
-      <p className="text-sm text-muted-foreground mb-4">
-        显示 {filteredTickets.length} / {tickets.length} 条工单
-      </p>
+          {/* 结果计数 */}
+          <p className="text-sm text-muted-foreground mb-4">
+            显示 {filteredTickets.length} / {tickets.length} 条工单
+          </p>
 
-      {/* 工单列表 */}
-      {filteredTickets.length > 0 ? (
-        <div className="space-y-3">
-          {filteredTickets
-            .slice()
-            .reverse()
-            .map((ticket) => (
-              <TicketCard
-                key={ticket.id}
-                ticket={ticket}
-                actions={
-                  <button
-                    onClick={() => {
-                      setSelectedTicket(ticket);
-                      setDialogOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1 rounded-md bg-primary text-primary-foreground px-4 py-1.5 text-sm font-medium hover:bg-primary/90 transition-colors"
-                  >
-                    查看详情
-                  </button>
-                }
-              />
-            ))}
-        </div>
-      ) : (
-        <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
-          <p className="font-medium">暂无匹配的工单</p>
-          <p className="text-sm mt-1">尝试调整搜索条件或筛选条件</p>
-        </div>
+          {/* 工单列表 */}
+          {filteredTickets.length > 0 ? (
+            <div className="space-y-3">
+              {filteredTickets
+                .slice()
+                .reverse()
+                .map((ticket) => (
+                  <TicketCard
+                    key={ticket.id}
+                    ticket={ticket}
+                    actions={
+                      <button
+                        onClick={() => {
+                          setSelectedTicket(ticket);
+                          setDialogOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md bg-primary text-primary-foreground px-4 py-1.5 text-sm font-medium hover:bg-primary/90 transition-colors"
+                      >
+                        查看详情
+                      </button>
+                    }
+                  />
+                ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+              <p className="font-medium">暂无匹配的工单</p>
+              <p className="text-sm mt-1">尝试调整搜索条件或筛选条件</p>
+            </div>
+          )}
+
+          {/* 工作流导航 — 从 ROLE_ROUTES 动态生成 */}
+          <div className="mt-12">
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <ArrowRightCircle className="w-5 h-5" />
+              工作流导航
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {WORKFLOW_LINKS.map((link) => (
+                <Link
+                  key={link.role}
+                  href={ROLE_ROUTES[link.role]}
+                  className="rounded-lg border border-border bg-card p-4 hover:border-primary/50 hover:shadow-sm transition-all group"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium group-hover:text-primary transition-colors">
+                        {link.label}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {link.desc}
+                      </p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* 工单详情弹窗 */}
+          <TicketDetailDialog
+            ticket={selectedTicket}
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+          />
+        </main>
       )}
-
-      {/* 工作流导航 */}
-      <div className="mt-12">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <ArrowRightCircle className="w-5 h-5" />
-          工作流导航
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-lg border border-border bg-card p-4 hover:border-primary/50 hover:shadow-sm transition-all group"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium group-hover:text-primary transition-colors">
-                    {link.label}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {link.desc}
-                  </p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* 工单详情弹窗 */}
-      <TicketDetailDialog
-        ticket={selectedTicket}
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-      />
-    </main>
+    </AuthGuard>
   );
 }

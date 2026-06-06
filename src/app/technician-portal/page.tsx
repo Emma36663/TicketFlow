@@ -42,8 +42,8 @@ export default function TechnicianPage() {
   // Material requisition state
   const [materials, setMaterials] = useState<Material[]>([]);
   const [materialReqOpen, setMaterialReqOpen] = useState<string | null>(null); // ticketId
-  const [reqMaterialId, setReqMaterialId] = useState("");
-  const [reqQty, setReqQty] = useState("1");
+  // Each row: { materialId, qty }
+  const [reqRows, setReqRows] = useState<{ materialId: string; qty: string }[]>([]);
   const [reqRemark, setReqRemark] = useState("");
 
   const fetchTickets = useCallback(async () => {
@@ -219,58 +219,105 @@ export default function TechnicianPage() {
 
   // ── Material Requisition ────────────────────────────────
 
+  function initReqRows() {
+    // Start with one empty row, default to first material if available
+    setReqRows([{ materialId: materials.length > 0 ? materials[0].id : "", qty: "1" }]);
+    setReqRemark("");
+  }
+
+  function addReqRow() {
+    setReqRows((prev) => [
+      ...prev,
+      { materialId: materials.length > 0 ? materials[0].id : "", qty: "1" },
+    ]);
+  }
+
+  function removeReqRow(idx: number) {
+    setReqRows((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  function updateReqRow(idx: number, field: "materialId" | "qty", value: string) {
+    setReqRows((prev) => prev.map((r, i) => (i === idx ? { ...r, [field]: value } : r)));
+  }
+
   async function handleMaterialRequest(ticketId: string) {
-    const qty = parseFloat(reqQty) || 0;
-    if (!reqMaterialId) {
-      toast.error("请选择材料");
-      return;
-    }
-    if (qty <= 0) {
-      toast.error("数量必须大于0");
-      return;
+    // Validate all rows
+    const validRows: { materialId: string; qty: number }[] = [];
+    for (const row of reqRows) {
+      const qty = parseFloat(row.qty) || 0;
+      if (!row.materialId) {
+        toast.error("请为每一行选择材料");
+        return;
+      }
+      if (qty <= 0) {
+        toast.error("每一行的数量必须大于0");
+        return;
+      }
+      const material = materials.find((m) => m.id === row.materialId);
+      if (!material) {
+        toast.error("材料不存在");
+        return;
+      }
+      if (material.quantity < qty) {
+        toast.error(`库存不足：${material.name} 仅剩 ${material.quantity}${material.unit}`);
+        return;
+      }
+      validRows.push({ materialId: row.materialId, qty });
     }
 
-    const material = materials.find((m) => m.id === reqMaterialId);
-    if (!material) {
-      toast.error("材料不存在");
-      return;
-    }
-    if (material.quantity < qty) {
-      toast.error(`库存不足，当前库存: ${material.quantity} ${material.unit}`);
+    if (validRows.length === 0) {
+      toast.error("请至少添加一行材料");
       return;
     }
 
     setActing(ticketId);
-    const res = await fetch("/api/material-records", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        materialId: reqMaterialId,
-        type: "outbound",
-        quantity: qty,
-        ticketId,
-        remark: reqRemark,
-      }),
-    });
+    let successCount = 0;
+    let failCount = 0;
+    let totalCost = 0;
+    const names: string[] = [];
 
-    if (!res.ok) {
-      const data = await res.json();
-      toast.error(data.error || "领用失败");
-    } else {
-      const record = await res.json();
+    for (const row of validRows) {
+      try {
+        const res = await fetch("/api/material-records", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            materialId: row.materialId,
+            type: "outbound",
+            quantity: row.qty,
+            ticketId,
+            remark: reqRemark,
+          }),
+        });
+
+        if (res.ok) {
+          const record = await res.json();
+          totalCost += record.totalCost;
+          const m = materials.find((x) => x.id === row.materialId);
+          if (m) names.push(`${m.name} ×${row.qty}${m.unit}`);
+          successCount++;
+        } else {
+          const data = await res.json();
+          toast.error(data.error || "领用失败");
+          failCount++;
+        }
+      } catch {
+        toast.error("网络错误");
+        failCount++;
+      }
+    }
+
+    if (successCount > 0) {
       toast.success(
-        `已领用 ${material.name} ×${qty}${material.unit}，费用 ¥${record.totalCost} 已计入工单`
+        `已领用 ${names.join("、")}，合计 ¥${totalCost.toFixed(2)} 已计入工单`
       );
-      // Refresh data
       fetchTickets();
       fetchMaterials();
     }
 
     setActing(null);
     setMaterialReqOpen(null);
-    setReqMaterialId("");
-    setReqQty("1");
-    setReqRemark("");
+    setReqRows([]);
   }
 
   // ── Render Helpers ─────────────────────────────────────
@@ -476,10 +523,11 @@ export default function TechnicianPage() {
           </button>
           <button
             onClick={() => {
-              setMaterialReqOpen(isMaterialReqOpen ? null : ticket.id);
-              // Set default material if available
-              if (!isMaterialReqOpen && materials.length > 0 && !reqMaterialId) {
-                setReqMaterialId(materials[0].id);
+              if (isMaterialReqOpen) {
+                setMaterialReqOpen(null);
+              } else {
+                setMaterialReqOpen(ticket.id);
+                initReqRows();
               }
             }}
             disabled={acting === ticket.id}
@@ -510,45 +558,87 @@ export default function TechnicianPage() {
         {/* Material requisition panel */}
         {isMaterialReqOpen && (
           <div className="mt-3 p-3 rounded-md border border-amber-200 bg-amber-50/50">
-            <p className="text-xs text-muted-foreground mb-2 font-medium">
-              为该工单领用仓库材料，费用自动计入
-            </p>
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <label className="block text-xs text-muted-foreground mb-1">选择材料</label>
-                <select
-                  value={reqMaterialId}
-                  onChange={(e) => setReqMaterialId(e.target.value)}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                >
-                  {materials.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} (库存: {m.quantity}{m.unit} | ¥{m.unitPrice}/{m.unit})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ width: 100 }}>
-                <label className="block text-xs text-muted-foreground mb-1">数量</label>
-                <input
-                  type="number"
-                  min="1"
-                  value={reqQty}
-                  onChange={(e) => setReqQty(e.target.value)}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                />
-              </div>
-              <div style={{ width: 80 }}>
-                <label className="block text-xs text-muted-foreground mb-1">预计</label>
-                <div className="text-xs text-muted-foreground px-2 py-1.5">
-                  ¥{(() => {
-                    const m = materials.find((x) => x.id === reqMaterialId);
-                    return m ? (m.unitPrice * (parseFloat(reqQty) || 0)).toFixed(2) : "0.00";
-                  })()}
-                </div>
-              </div>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs text-muted-foreground font-medium">
+                为该工单领用仓库材料，费用自动计入
+              </p>
+              <button
+                onClick={addReqRow}
+                className="inline-flex items-center gap-1 text-xs text-amber-700 hover:text-amber-900 font-medium transition-colors"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                添加行
+              </button>
             </div>
-            <div className="flex items-end gap-2 mt-2">
+
+            {/* Material rows */}
+            <div className="space-y-1.5 mb-2">
+              {reqRows.map((row, idx) => {
+                const mat = materials.find((m) => m.id === row.materialId);
+                const rowCost = mat ? mat.unitPrice * (parseFloat(row.qty) || 0) : 0;
+                return (
+                  <div key={idx} className="flex items-start gap-2">
+                    <div className="flex-1">
+                      {idx === 0 && <label className="block text-xs text-muted-foreground mb-1">材料</label>}
+                      <select
+                        value={row.materialId}
+                        onChange={(e) => updateReqRow(idx, "materialId", e.target.value)}
+                        className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                      >
+                        {materials.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} (¥{m.unitPrice}/{m.unit})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div style={{ width: 72 }}>
+                      {idx === 0 && <label className="block text-xs text-muted-foreground mb-1">数量</label>}
+                      <input
+                        type="number"
+                        min="1"
+                        value={row.qty}
+                        onChange={(e) => updateReqRow(idx, "qty", e.target.value)}
+                        className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                      />
+                    </div>
+                    <div style={{ width: 56 }}>
+                      {idx === 0 && <label className="block text-xs text-muted-foreground mb-1">金额</label>}
+                      <div className="text-xs text-muted-foreground py-1.5">
+                        ¥{rowCost.toFixed(2)}
+                      </div>
+                    </div>
+                    <div style={{ width: 28 }}>
+                      {idx === 0 && <label className="block text-xs text-muted-foreground mb-1">&nbsp;</label>}
+                      <button
+                        onClick={() => removeReqRow(idx)}
+                        disabled={reqRows.length <= 1}
+                        className="w-full rounded border border-red-200 text-red-500 hover:bg-red-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-xs py-1.5"
+                        title="删除此行"
+                      >
+                        <svg className="w-3.5 h-3.5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Total */}
+            <div className="text-xs text-right text-muted-foreground mb-2">
+              合计: <span className="font-bold text-amber-700">
+                ¥{reqRows.reduce((sum, row) => {
+                  const m = materials.find((x) => x.id === row.materialId);
+                  return sum + (m ? m.unitPrice * (parseFloat(row.qty) || 0) : 0);
+                }, 0).toFixed(2)}
+              </span>
+            </div>
+
+            <div className="flex items-end gap-2">
               <div className="flex-1">
                 <input
                   value={reqRemark}

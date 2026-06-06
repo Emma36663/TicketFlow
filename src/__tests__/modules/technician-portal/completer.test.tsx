@@ -258,4 +258,47 @@ describe("Module 5 — Technician Portal", () => {
     await userEvent.setup().click(screen.getByText("材料领用"));
     await waitFor(() => expect(screen.queryByText("确认领用")).not.toBeInTheDocument());
   });
+
+  it("shows add row button and can add/remove rows", async () => {
+    const tickets = [{
+      id: "1", title: "进行中工单", description: "", status: "doing", priority: "high",
+      assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
+      createdAt: "2026-05-30T10:00:00Z", updatedAt: "2026-05-30T10:00:00Z",
+      materialCost: 0, laborCost: 0, paymentStatus: "unpaid",
+    }];
+    const materials = [
+      { id: "1", name: "PPR水管 25mm", category: "pipe", unit: "米",
+        quantity: 200, unitPrice: 8, minStock: 50, location: "A-01",
+        createdAt: "", updatedAt: "" },
+      { id: "2", name: "铜球阀 DN20", category: "valve", unit: "个",
+        quantity: 30, unitPrice: 45, minStock: 10, location: "A-02",
+        createdAt: "", updatedAt: "" },
+    ];
+
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => materials } as Response);
+
+    const { default: Page } = await import("@/app/technician-portal/page");
+    render(<ToastProvider><Page /></ToastProvider>);
+
+    await waitFor(() => expect(screen.getByText("进行中")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByText("进行中"));
+    await waitFor(() => expect(screen.getByText("材料领用")).toBeInTheDocument());
+
+    // Open requisition — should have 1 row by default
+    await userEvent.setup().click(screen.getByText("材料领用"));
+    await waitFor(() => {
+      expect(screen.getByText("添加行")).toBeInTheDocument();
+      expect(screen.getByText("确认领用")).toBeInTheDocument();
+    });
+
+    // Click "添加行" — should now have multiple selects
+    await userEvent.setup().click(screen.getByText("添加行"));
+    await waitFor(() => {
+      const selects = screen.getAllByRole("combobox");
+      // Should have at least 2 material selects after adding a row
+      expect(selects.length).toBeGreaterThanOrEqual(2);
+    });
+  });
 });

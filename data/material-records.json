@@ -1,1 +1,27 @@
-[]
+[
+  {
+    "materialId": "1",
+    "materialName": "PPR水管 25mm",
+    "type": "inbound",
+    "quantity": 100,
+    "unitPrice": 8,
+    "totalCost": 800,
+    "remark": "季度补货",
+    "operator": "孙八(仓库管理员)",
+    "id": "1780730275601",
+    "createdAt": "2026-06-06T07:17:55.601Z"
+  },
+  {
+    "materialId": "2",
+    "materialName": "铜球阀 DN20",
+    "type": "outbound",
+    "quantity": 3,
+    "unitPrice": 45,
+    "totalCost": 135,
+    "ticketId": "1",
+    "remark": "维修使用",
+    "operator": "孙八(仓库管理员)",
+    "id": "1780730275652",
+    "createdAt": "2026-06-06T07:17:55.652Z"
+  }
+]

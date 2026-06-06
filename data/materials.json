@@ -4,24 +4,24 @@
     "name": "PPR水管 25mm",
     "category": "pipe",
     "unit": "米",
-    "quantity": 200,
+    "quantity": 300,
     "unitPrice": 8,
     "minStock": 50,
     "location": "A-01",
     "createdAt": "2026-05-01T08:00:00.000Z",
-    "updatedAt": "2026-05-01T08:00:00.000Z"
+    "updatedAt": "2026-06-06T07:17:55.601Z"
   },
   {
     "id": "2",
     "name": "铜球阀 DN20",
     "category": "valve",
     "unit": "个",
-    "quantity": 30,
+    "quantity": 27,
     "unitPrice": 45,
     "minStock": 10,
     "location": "A-02",
     "createdAt": "2026-05-01T08:00:00.000Z",
-    "updatedAt": "2026-05-01T08:00:00.000Z"
+    "updatedAt": "2026-06-06T07:17:55.651Z"
   },
   {
     "id": "3",

@@ -10,6 +10,7 @@ export interface TicketFormData {
   room?: string;
   phone?: string;
   problemType?: ProblemType;
+  address?: string;
 }
 
 interface TicketFormProps {
@@ -47,6 +48,7 @@ export function TicketForm({
       room: (formData.get("room") as string) || defaultRoom || undefined,
       phone: (formData.get("phone") as string) || defaultPhone || undefined,
       problemType: (formData.get("problemType") as ProblemType) || undefined,
+      address: (formData.get("address") as string) || undefined,
     });
     form.reset();
   }

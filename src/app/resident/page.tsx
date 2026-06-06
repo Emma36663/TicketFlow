@@ -24,6 +24,7 @@ export default function ResidentPage() {
     room?: string;
     phone?: string;
     problemType?: string;
+    address?: string;
   }) {
     setFormError("");
 
@@ -38,11 +39,11 @@ export default function ResidentPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title: data.title,
+        title: data.title || (data.description ? data.description.slice(0, 30) : "报修申请"),
         description: data.description,
         room: data.room,
         phone: data.phone,
-        address: data.room,     // address = building select value
+        address: data.address || "building-1",
         attachments,
         priority: "medium",
         dueDate: "",

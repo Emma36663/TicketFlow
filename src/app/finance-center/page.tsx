@@ -36,8 +36,9 @@ export default function FinancePage() {
   }, [user, fetchTickets]);
 
   // 显示待评价和已确认的工单（维修人员已上报费用）
+  // 包含 "done" 以便向后兼容旧数据，全局移除 done 后可删掉
   const doneTickets = useMemo(
-    () => tickets.filter((t) => t.status === "waiting_feedback" || t.status === "completed"),
+    () => tickets.filter((t) => t.status === "waiting_feedback" || t.status === "completed" || t.status === "done"),
     [tickets]
   );
 
@@ -96,12 +97,14 @@ export default function FinancePage() {
       setError(data.error || "操作失败");
       toast.error(data.error || "操作失败");
       setActing(null);
-      fetchTickets();
       return;
     }
+    // 乐观本地更新 — 避免全量拉取
+    setTickets((prev) =>
+      prev.map((t) => (t.id === ticketId ? { ...t, paymentStatus: "paid" as const } : t))
+    );
     toast.success(`工单 #${ticketId} 已标记为已支付`);
     setActing(null);
-    fetchTickets();
   }
 
   // 批量标记全部已支付
@@ -110,6 +113,7 @@ export default function FinancePage() {
     setError("");
     let successCount = 0;
     let failCount = 0;
+    const paidIds: string[] = [];
 
     for (const ticket of unpaidTickets) {
       setActing(ticket.id);
@@ -121,6 +125,7 @@ export default function FinancePage() {
         });
         if (res.ok) {
           successCount++;
+          paidIds.push(ticket.id);
         } else {
           const data = await res.json();
           toast.error(`工单 #${ticket.id} 操作失败: ${data.error || "未知错误"}`);
@@ -132,15 +137,21 @@ export default function FinancePage() {
       }
     }
 
+    // 乐观本地更新 — 批量标记成功的工单
+    if (paidIds.length > 0) {
+      const paidSet = new Set(paidIds);
+      setTickets((prev) =>
+        prev.map((t) => (paidSet.has(t.id) ? { ...t, paymentStatus: "paid" as const } : t))
+      );
+    }
+
     setActing(null);
     if (successCount > 0) {
       toast.success(`已成功标记 ${successCount} 笔工单为已支付`);
     }
     if (failCount === 0 && successCount > 0) {
-      // all succeeded, clear error
       setError("");
     }
-    fetchTickets();
   }
 
   // 切换工单详情展开

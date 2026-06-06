@@ -7,7 +7,6 @@ import Link from "next/link";
 import type { Ticket } from "@/lib/types";
 import { ROLE_ROUTES } from "@/lib/role-config";
 import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS } from "@/lib/constants";
-import { ROLE_ROUTES } from "@/lib/role-config";
 
 interface TicketDetailDialogProps {
   ticket: Ticket | null;

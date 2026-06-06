@@ -1,8 +1,7 @@
 "use client";
 
 import type { Ticket } from "@/lib/types";
-import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS, PROBLEM_TYPE_LABELS } from "@/lib/ticket-constants";
-import { getBuildingLabel } from "@/lib/building-data";
+import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS, PROBLEM_TYPE_LABELS, BUILDING_LABELS } from "@/lib/ticket-constants";
 
 interface TicketCardProps {
   ticket: Ticket;
@@ -48,7 +47,7 @@ export function TicketCard({ ticket, actions }: TicketCardProps) {
       <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
         <div className="flex gap-4">
           <span>提交者: {ticket.submitter}</span>
-          {ticket.address && <span>{getBuildingLabel(ticket.address)} {ticket.room || ""}</span>}
+          {ticket.address && <span>{BUILDING_LABELS[ticket.address] || ticket.address} {ticket.room || ""}</span>}
           {!ticket.address && ticket.room && <span>房号: {ticket.room}</span>}
           {ticket.assignee && <span>指派给: {ticket.assignee}</span>}
           {ticket.dueDate && (

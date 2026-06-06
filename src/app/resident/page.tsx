@@ -7,7 +7,7 @@ import type { TicketPriority } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
 import { useToast } from "@/components/toast";
 import { TicketForm } from "@/components/ticket-form";
-import { getBuildings, getUnits } from "@/lib/building-data";
+import { BUILDING_LABELS } from "@/lib/ticket-constants";
 
 export default function ResidentPage() {
   const { user, loading } = useRequireAuth("resident");
@@ -15,14 +15,6 @@ export default function ResidentPage() {
   const toast = useToast();
   const [formError, setFormError] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [selectedBuilding, setSelectedBuilding] = useState(user?.address || "building-1");
-  const [selectedUnit, setSelectedUnit] = useState("");
-  const [selectedRoom, setSelectedRoom] = useState("");
-
-  const buildings = getBuildings();
-  const availableUnits = getUnits(selectedBuilding);
-  const currentUnit = availableUnits.find((u) => u.id === selectedUnit);
-  const availableRooms = currentUnit?.rooms ?? [];
 
   async function handleSubmit(data: {
     title: string;
@@ -35,9 +27,6 @@ export default function ResidentPage() {
     address?: string;
   }) {
     setFormError("");
-
-    const address = selectedBuilding;
-    const room = selectedRoom;
 
     // Attachments metadata
     const attachments = selectedFiles.map((f) => ({
@@ -52,9 +41,9 @@ export default function ResidentPage() {
       body: JSON.stringify({
         title: data.title || (data.description ? data.description.slice(0, 30) : "报修申请"),
         description: data.description,
-        room,
+        room: data.room,
         phone: data.phone,
-        address,
+        address: data.address || "building-1",
         attachments,
         priority: "medium",
         dueDate: "",
@@ -67,7 +56,7 @@ export default function ResidentPage() {
       return;
     }
     toast.success("工单已提交，等待调度员分配");
-    router.push("/ticket-center");
+    router.push("/resident/my-tickets");
   }
 
   if (loading || !user) {
@@ -104,56 +93,30 @@ export default function ResidentPage() {
           showDueDate={false}
           showTitle={false}
         >
-          {/* 地址选择 — 级联：楼栋 → 单元 → 房号 */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* 地址选择 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium mb-1">楼栋 *</label>
               <select
                 name="address"
                 required
-                value={selectedBuilding}
-                onChange={(e) => { setSelectedBuilding(e.target.value); setSelectedUnit(""); setSelectedRoom(""); }}
+                defaultValue={user.address || "building-1"}
                 className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               >
-                {buildings.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">单元 *</label>
-              <select
-                name="unit"
-                required
-                value={selectedUnit}
-                onChange={(e) => setSelectedUnit(e.target.value)}
-                disabled={availableUnits.length === 0}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-50"
-              >
-                <option value="">请选择单元</option>
-                {availableUnits.map((u) => (
-                  <option key={u.id} value={u.id}>{u.name}</option>
+                {Object.entries(BUILDING_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
                 ))}
               </select>
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">房号 *</label>
-              <select
+              <input
                 name="room"
                 required
-                disabled={availableRooms.length === 0}
-                value={selectedRoom}
-                onChange={(e) => setSelectedRoom(e.target.value)}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-50"
-              >
-                {availableRooms.length === 0 ? (
-                  <option value="">请先选择楼栋和单元</option>
-                ) : (
-                  availableRooms.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))
-                )}
-              </select>
+                defaultValue={user.room || undefined}
+                placeholder="如 A-301"
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              />
             </div>
           </div>
 
@@ -183,10 +146,7 @@ export default function ResidentPage() {
                   multiple
                   accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.zip"
                   className="hidden"
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files || []);
-                    setSelectedFiles((prev) => [...prev, ...files]);
-                  }}
+                  onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
                 />
               </label>
               {selectedFiles.length > 0 && (
@@ -225,7 +185,7 @@ export default function ResidentPage() {
           <p className="text-sm text-muted-foreground mt-1">查看您提交的所有报修工单及处理进度</p>
         </div>
         <Link
-          href="/ticket-center"
+          href="/resident/my-tickets"
           className="inline-flex items-center gap-1 rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:bg-primary/90 transition-colors"
         >
           查看全部

@@ -9,9 +9,14 @@ interface AuthGuardProps {
   role?: UserRole;
   /** 加载中显示的内容 */
   loadingFallback?: ReactNode;
-  /** 未授权时显示的内容（可选，默认自动跳转） */
-  unauthorizedFallback?: ReactNode;
-  children: ReactNode | ((user: { id: string; username: string; role: UserRole; displayName: string }) => ReactNode);
+  children:
+    | ReactNode
+    | ((user: {
+        id: string;
+        username: string;
+        role: UserRole;
+        displayName: string;
+      }) => ReactNode);
 }
 
 /**
@@ -38,7 +43,6 @@ interface AuthGuardProps {
 export function AuthGuard({
   role,
   loadingFallback,
-  unauthorizedFallback,
   children,
 }: AuthGuardProps) {
   const { user, loading } = useRequireAuth(role);
@@ -55,11 +59,9 @@ export function AuthGuard({
     );
   }
 
-  // If role is required and user's role doesn't match, useRequireAuth will redirect
-  // This fallback only shows if unauthorizedFallback is provided
-  if (role && user.role !== role) {
-    return <>{unauthorizedFallback ?? null}</>;
-  }
-
-  return <>{typeof children === "function" ? children(user) : children}</>;
+  // useRequireAuth already handles redirect on role mismatch,
+  // so by this point user is authenticated with the correct role
+  return (
+    <>{typeof children === "function" ? children(user) : children}</>
+  );
 }

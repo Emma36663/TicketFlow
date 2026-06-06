@@ -11,7 +11,7 @@ const TICKET_GROUPS: { key: string; label: string; statuses: TicketStatus[]; col
   { key: "submitted", label: "待调度", statuses: ["submitted"], color: "border-l-yellow-400" },
   { key: "in_progress", label: "维修中", statuses: ["dispatched", "doing"], color: "border-l-blue-400" },
   { key: "waiting_feedback", label: "待评价", statuses: ["waiting_feedback"], color: "border-l-purple-400" },
-  { key: "done", label: "已完成", statuses: ["done", "completed"], color: "border-l-green-400" },
+  { key: "completed", label: "已完成", statuses: ["completed"], color: "border-l-green-400" },
 ];
 
 export default function ResidentPage() {

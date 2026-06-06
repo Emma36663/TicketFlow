@@ -24,7 +24,6 @@ function buildTimeline(ticket: Ticket): TimelineEvent[] {
     "submitted",
     "dispatched",
     "doing",
-    "done",
     "waiting_feedback",
     "completed",
   ];
@@ -85,7 +84,7 @@ function getNavButton(status: string): NavButton {
 export function TicketDetailDialog({ ticket, open, onOpenChange }: TicketDetailDialogProps) {
   if (!ticket) return null;
 
-  const terminalStatuses = ["done", "waiting_feedback", "completed", "cancelled"];
+  const terminalStatuses = ["waiting_feedback", "completed", "cancelled"];
   const isOverdue = ticket.dueDate && new Date(ticket.dueDate) < new Date() && !terminalStatuses.includes(ticket.status);
   const timeline = buildTimeline(ticket);
   const navButton = getNavButton(ticket.status);

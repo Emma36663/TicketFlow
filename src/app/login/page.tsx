@@ -4,15 +4,12 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "@/components/session-provider";
-import { ROLE_ROUTES } from "@/lib/role-config";
-
-const ROLES = [
-  { value: "resident", label: "住户" },
-  { value: "property_manager", label: "物业管理员" },
-  { value: "dispatcher", label: "调度员" },
-  { value: "technician", label: "维修人员" },
-  { value: "finance_staff", label: "财务" },
-];
+import {
+  ROLE_ROUTES,
+  TEST_USERNAMES,
+  ROLES_OPTIONS,
+} from "@/lib/role-config";
+import type { UserRole } from "@/lib/types";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -47,20 +44,22 @@ export default function LoginPage() {
     setLoading(false);
 
     setUser(user);
-    router.push(ROLE_ROUTES[user.role as keyof typeof ROLE_ROUTES] || "/");
+    router.push(ROLE_ROUTES[user.role as UserRole] || "/");
     router.refresh();
   }
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        {/* 系统名称 */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold mb-2">智慧物业管理平台</h1>
           <p className="text-muted-foreground">请登录以进入工作台</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="rounded-lg border border-border bg-card p-6 space-y-4">
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-lg border border-border bg-card p-6 space-y-4"
+        >
           {justRegistered && !error && (
             <div className="rounded-md bg-green-50 border border-green-200 p-3 text-sm text-green-700">
               注册成功！请登录
@@ -72,7 +71,6 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* 用户名 */}
           <div>
             <label className="block text-sm font-medium mb-1">用户名</label>
             <input
@@ -85,7 +83,6 @@ export default function LoginPage() {
             />
           </div>
 
-          {/* 密码 */}
           <div>
             <label className="block text-sm font-medium mb-1">密码</label>
             <input
@@ -98,7 +95,6 @@ export default function LoginPage() {
             />
           </div>
 
-          {/* 角色下拉框 */}
           <div>
             <label className="block text-sm font-medium mb-1">角色</label>
             <select
@@ -107,8 +103,10 @@ export default function LoginPage() {
               required
               className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             >
-              <option value="" disabled>请选择角色</option>
-              {ROLES.map((r) => (
+              <option value="" disabled>
+                请选择角色
+              </option>
+              {ROLES_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label}
                 </option>
@@ -116,7 +114,6 @@ export default function LoginPage() {
             </select>
           </div>
 
-          {/* 登录按钮 */}
           <button
             type="submit"
             disabled={loading}
@@ -126,7 +123,6 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* 跳转注册 */}
         <p className="mt-4 text-center text-sm text-muted-foreground">
           还没有账号？
           <Link href="/register" className="text-primary hover:underline ml-1">
@@ -134,27 +130,19 @@ export default function LoginPage() {
           </Link>
         </p>
 
-        {/* 测试账号提示 */}
         <div className="mt-6 rounded-lg border border-border bg-muted/50 p-4 text-xs text-muted-foreground">
-          <p className="font-medium text-foreground mb-2">测试账号（密码均为 123456）</p>
+          <p className="font-medium text-foreground mb-2">
+            测试账号（密码均为 123456）
+          </p>
           <div className="space-y-1">
-            {ROLES.map((r) => (
-              <p key={r.value}>{r.label}: {getTestUsername(r.value)} / 123456</p>
+            {ROLES_OPTIONS.map((r) => (
+              <p key={r.value}>
+                {r.label}: {TEST_USERNAMES[r.value as UserRole]} / 123456
+              </p>
             ))}
           </div>
         </div>
       </div>
     </div>
   );
-}
-
-function getTestUsername(role: string): string {
-  const map: Record<string, string> = {
-    resident: "zhangsan",
-    property_manager: "lisi",
-    dispatcher: "wangwu",
-    technician: "zhaoliu",
-    finance_staff: "qianqi",
-  };
-  return map[role] || "";
 }

@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserById } from "@/lib/user-data";
+import { getSessionUser } from "@/lib/auth-utils";
 
 export async function GET(request: NextRequest) {
-  const sessionId = request.cookies.get("tf_session")?.value;
-  if (!sessionId) {
-    return NextResponse.json({ error: "未登录" }, { status: 401 });
-  }
-
-  const user = getUserById(sessionId);
+  const user = getSessionUser(request);
   if (!user) {
-    const response = NextResponse.json({ error: "用户不存在" }, { status: 401 });
-    response.cookies.set("tf_session", "", { httpOnly: true, path: "/", maxAge: 0 });
+    const response = NextResponse.json(
+      { error: "未登录" },
+      { status: 401 }
+    );
+    response.cookies.set("tf_session", "", {
+      httpOnly: true,
+      secure: true,
+      path: "/",
+      maxAge: 0,
+    });
     return response;
   }
 
@@ -19,5 +22,7 @@ export async function GET(request: NextRequest) {
     username: user.username,
     role: user.role,
     displayName: user.displayName,
+    room: user.room,
+    phone: user.phone,
   });
 }

@@ -15,3 +15,16 @@ export const ROLE_ROUTES: Record<UserRole, string> = {
   technician: "/technician-portal",
   finance_staff: "/finance-center",
 };
+
+export const TEST_USERNAMES: Record<UserRole, string> = {
+  resident: "zhangsan",
+  property_manager: "lisi",
+  dispatcher: "wangwu",
+  technician: "zhaoliu",
+  finance_staff: "qianqi",
+};
+
+/** ROLES array for dropdown selects */
+export const ROLES_OPTIONS = Object.entries(ROLE_LABELS).map(
+  ([value, label]) => ({ value, label })
+);

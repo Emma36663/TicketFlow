@@ -1,18 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAssetById, updateAsset, deleteAsset } from "@/lib/asset-data";
-import { getUserById } from "@/lib/user-data";
+import { getSessionUser } from "@/lib/auth-utils";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const sessionId = request.cookies.get("tf_session")?.value;
-  if (!sessionId) {
-    return NextResponse.json({ error: "未登录" }, { status: 401 });
-  }
-  const user = getUserById(sessionId);
-  if (!user) {
-    return NextResponse.json({ error: "未登录" }, { status: 401 });
+  const user = getSessionUser(request);
+  if (!user || user.role !== "property_manager") {
+    return NextResponse.json(
+      { error: "仅资产管理员可访问" },
+      { status: 403 }
+    );
   }
 
   const { id } = await params;
@@ -27,13 +26,12 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const sessionId = request.cookies.get("tf_session")?.value;
-  if (!sessionId) {
-    return NextResponse.json({ error: "未登录" }, { status: 401 });
-  }
-  const user = getUserById(sessionId);
+  const user = getSessionUser(request);
   if (!user || user.role !== "property_manager") {
-    return NextResponse.json({ error: "仅资产管理员可修改资产" }, { status: 403 });
+    return NextResponse.json(
+      { error: "仅资产管理员可修改资产" },
+      { status: 403 }
+    );
   }
 
   const { id } = await params;
@@ -51,13 +49,12 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const sessionId = request.cookies.get("tf_session")?.value;
-  if (!sessionId) {
-    return NextResponse.json({ error: "未登录" }, { status: 401 });
-  }
-  const user = getUserById(sessionId);
+  const user = getSessionUser(request);
   if (!user || user.role !== "property_manager") {
-    return NextResponse.json({ error: "仅资产管理员可删除资产" }, { status: 403 });
+    return NextResponse.json(
+      { error: "仅资产管理员可删除资产" },
+      { status: 403 }
+    );
   }
 
   const { id } = await params;

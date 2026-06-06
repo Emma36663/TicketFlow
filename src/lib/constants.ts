@@ -1,8 +1,12 @@
-// Re-export all constants from ticket-constants.ts
-// This file is kept for backward compatibility with existing imports
+// Unified constants barrel — re-exports from all constant modules
 export {
   ROLE_LABELS,
   ROLE_ROUTES,
+  TEST_USERNAMES,
+  ROLES_OPTIONS,
+} from "./role-config";
+
+export {
   STATUS_LABELS,
   STATUS_COLORS,
   PRIORITY_LABELS,

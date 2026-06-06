@@ -13,68 +13,82 @@ function AppShell({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync client mount flag
     setMounted(true);
   }, []);
 
   if (!mounted || loading) {
-    return <div className="flex items-center justify-center min-h-[80vh] text-muted-foreground">加载中...</div>;
-  }
-
-  if (!user) {
-    return <>{children}</>;
+    return (
+      <div className="flex items-center justify-center min-h-[80vh] text-muted-foreground">
+        加载中...
+      </div>
+    );
   }
 
   return (
     <>
-      <div id="nav-links" className="flex gap-4 text-sm">
-        <Link
-          href="/ticket-center"
-          className={`transition-colors ${
-            pathname === "/ticket-center"
-              ? "text-foreground font-medium"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          工单中心
-        </Link>
-        <Link
-          href={ROLE_ROUTES[user.role]}
-          className={`transition-colors ${
-            pathname === ROLE_ROUTES[user.role]
-              ? "text-foreground font-medium"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {ROLE_LABELS[user.role]}
-        </Link>
-        {user.role === "resident" && (
+      <nav className="border-b border-border bg-card sticky top-0 z-10">
+        <div className="mx-auto max-w-5xl px-4 h-14 flex items-center gap-6">
           <Link
-            href="/feedback-center"
-            className={`transition-colors ${
-              pathname === "/feedback-center"
-                ? "text-foreground font-medium"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            href="/"
+            className="font-bold text-lg text-primary shrink-0"
           >
-            反馈中心
+            智慧物业
           </Link>
-        )}
-      </div>
-      <div id="nav-user" className="ml-auto flex items-center gap-3 text-sm">
-        <span className="text-muted-foreground">
-          {user.displayName}
-          <span className="ml-1 inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs">
-            {ROLE_LABELS[user.role]}
-          </span>
-        </span>
-        <button
-          onClick={logout}
-          className="text-muted-foreground hover:text-foreground transition-colors"
-        >
-          退出
-        </button>
-      </div>
+
+          {user && (
+            <>
+              <div className="flex gap-4 text-sm">
+                <Link
+                  href="/ticket-center"
+                  className={`transition-colors ${
+                    pathname === "/ticket-center"
+                      ? "text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  工单中心
+                </Link>
+                <Link
+                  href={ROLE_ROUTES[user.role]}
+                  className={`transition-colors ${
+                    pathname === ROLE_ROUTES[user.role]
+                      ? "text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {ROLE_LABELS[user.role]}
+                </Link>
+                {user.role === "resident" && (
+                  <Link
+                    href="/feedback-center"
+                    className={`transition-colors ${
+                      pathname === "/feedback-center"
+                        ? "text-foreground font-medium"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    反馈中心
+                  </Link>
+                )}
+              </div>
+              <div className="ml-auto flex items-center gap-3 text-sm">
+                <span className="text-muted-foreground">
+                  {user.displayName}
+                  <span className="ml-1 inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs">
+                    {ROLE_LABELS[user.role]}
+                  </span>
+                </span>
+                <button
+                  onClick={logout}
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  退出
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </nav>
       {children}
     </>
   );

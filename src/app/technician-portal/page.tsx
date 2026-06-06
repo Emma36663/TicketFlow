@@ -76,7 +76,7 @@ export default function TechnicianPage() {
         pending.push(t);
       } else if (t.status === "doing") {
         doing.push(t);
-      } else if (t.status === "done" || t.status === "waiting_feedback" || t.status === "completed") {
+      } else if (t.status === "waiting_feedback" || t.status === "completed") {
         completed.push(t);
       }
     }
@@ -337,7 +337,7 @@ export default function TechnicianPage() {
       );
     }
 
-    if (ticket.status === "done" || ticket.status === "waiting_feedback" || ticket.status === "completed") {
+    if (ticket.status === "waiting_feedback" || ticket.status === "completed") {
       return (
         <div className="flex justify-end">
           <span className="text-sm text-green-600 font-medium">已完成</span>

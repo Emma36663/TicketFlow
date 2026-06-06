@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTickets, createTicket } from "@/lib/ticket-data";
-import { getUserById } from "@/lib/user-data";
+import { getSessionUser } from "@/lib/auth-utils";
 
 export async function GET(request: NextRequest) {
-  const sessionId = request.cookies.get("tf_session")?.value;
-  if (!sessionId) {
-    return NextResponse.json({ error: "未登录" }, { status: 401 });
-  }
-  const user = getUserById(sessionId);
+  const user = getSessionUser(request);
   if (!user) {
     return NextResponse.json({ error: "未登录" }, { status: 401 });
   }
@@ -15,30 +11,37 @@ export async function GET(request: NextRequest) {
   const tickets = getTickets();
 
   if (user.role === "resident") {
-    return NextResponse.json(tickets.filter((t) => t.submitterId === user.id));
+    return NextResponse.json(
+      tickets.filter((t) => t.submitterId === user.id)
+    );
   }
   if (user.role === "technician") {
-    return NextResponse.json(tickets.filter((t) => t.assigneeId === user.id));
+    return NextResponse.json(
+      tickets.filter((t) => t.assigneeId === user.id)
+    );
   }
 
   return NextResponse.json(tickets);
 }
 
 export async function POST(request: NextRequest) {
-  const sessionId = request.cookies.get("tf_session")?.value;
-  if (!sessionId) {
-    return NextResponse.json({ error: "未登录" }, { status: 401 });
-  }
-  const user = getUserById(sessionId);
+  const user = getSessionUser(request);
   if (!user || user.role !== "resident") {
-    return NextResponse.json({ error: "仅住户可创建工单" }, { status: 403 });
+    return NextResponse.json(
+      { error: "仅住户可创建工单" },
+      { status: 403 }
+    );
   }
 
   const body = await request.json();
-  const { title, description, priority, dueDate, room, phone, problemType } = body;
+  const { title, description, priority, dueDate, room, phone, problemType } =
+    body;
 
   if (!title) {
-    return NextResponse.json({ error: "标题不能为空" }, { status: 400 });
+    return NextResponse.json(
+      { error: "标题不能为空" },
+      { status: 400 }
+    );
   }
 
   const ticket = createTicket({

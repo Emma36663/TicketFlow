@@ -3,10 +3,11 @@ import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS } from "
 describe("constants", () => {
   describe("STATUS_LABELS", () => {
     it("has labels for all defined statuses", () => {
-      expect(Object.keys(STATUS_LABELS).length).toBeGreaterThanOrEqual(4);
+      expect(Object.keys(STATUS_LABELS).length).toBeGreaterThanOrEqual(5);
       expect(STATUS_LABELS.submitted).toBeTruthy();
       expect(STATUS_LABELS.dispatched).toBeTruthy();
       expect(STATUS_LABELS.doing).toBeTruthy();
+      expect(STATUS_LABELS.waiting_feedback).toBeTruthy();
       expect(STATUS_LABELS.completed).toBeTruthy();
     });
 

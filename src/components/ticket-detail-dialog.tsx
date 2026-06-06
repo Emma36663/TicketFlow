@@ -1,8 +1,9 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Separator from "@radix-ui/react-separator";
-import { X, ArrowRight } from "lucide-react";
+import { X, ArrowRight, Phone } from "lucide-react";
 import Link from "next/link";
 import type { Ticket } from "@/lib/types";
 import { ROLE_ROUTES } from "@/lib/role-config";
@@ -83,6 +84,23 @@ function getNavButton(status: string): NavButton {
 }
 
 export function TicketDetailDialog({ ticket, open, onOpenChange }: TicketDetailDialogProps) {
+  const [technicianPhone, setTechnicianPhone] = useState<string | null>(null);
+
+  // 工单在维修中时，获取维修人员电话
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset then fetch external data
+    setTechnicianPhone(null);
+    if (!ticket?.assigneeId) return;
+    const inService = ["dispatched", "doing", "waiting_feedback"].includes(ticket.status);
+    if (!inService) return;
+    fetch(`/api/users/${ticket.assigneeId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.phone) setTechnicianPhone(data.phone);
+      })
+      .catch(() => { /* ignore fetch error */ });
+  }, [ticket?.assigneeId, ticket?.status]);
+
   if (!ticket) return null;
 
   const terminalStatuses = ["waiting_feedback", "completed", "cancelled"];
@@ -143,6 +161,15 @@ export function TicketDetailDialog({ ticket, open, onOpenChange }: TicketDetailD
               <p className="text-muted-foreground">指派给</p>
               <p className="font-medium">{ticket.assignee || "未指派"}</p>
             </div>
+            {technicianPhone && (
+              <div>
+                <p className="text-muted-foreground">维修电话</p>
+                <p className="font-medium flex items-center gap-1 text-blue-600">
+                  <Phone className="w-3.5 h-3.5" />
+                  {technicianPhone}
+                </p>
+              </div>
+            )}
             <div>
               <p className="text-muted-foreground">到期日期</p>
               <p className={`font-medium ${isOverdue ? "text-red-600" : ""}`}>

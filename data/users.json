@@ -28,7 +28,8 @@
     "username": "zhaoliu",
     "password": "123456",
     "role": "technician",
-    "displayName": "赵六(维修人员)"
+    "displayName": "赵六(维修人员)",
+    "phone": "138-0000-0004"
   },
   {
     "id": "5",

@@ -69,9 +69,7 @@ describe("TicketCard", () => {
   });
 
   it("renders action buttons when provided", () => {
-    render(
-      <TicketCard ticket={baseTicket} actions={<button>操作</button>} />
-    );
+    render(<TicketCard ticket={baseTicket} actions={<button>操作</button>} />);
     expect(screen.getByText("操作")).toBeInTheDocument();
   });
 });

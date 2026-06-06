@@ -11,9 +11,10 @@ const VALID_ROLES: UserRole[] = [
 ];
 
 export async function POST(request: NextRequest) {
-  const { username, password, role, displayName } = await request.json();
+  const { username, password, confirmPassword, role, displayName, phone } =
+    await request.json();
 
-  if (!username || !password || !role || !displayName) {
+  if (!username || !password || !confirmPassword || !role || !displayName) {
     return NextResponse.json(
       { error: "所有字段不能为空" },
       { status: 400 }
@@ -27,10 +28,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (
-    typeof password !== "string" ||
-    password.length < 8
-  ) {
+  if (typeof password !== "string" || password.length < 8) {
     return NextResponse.json(
       { error: "密码至少需要8个字符，且需包含字母和数字" },
       { status: 400 }
@@ -45,6 +43,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Confirm password match
+  if (password !== confirmPassword) {
+    return NextResponse.json(
+      { error: "两次输入的密码不一致" },
+      { status: 400 }
+    );
+  }
+
   if (typeof displayName !== "string" || displayName.trim().length < 1) {
     return NextResponse.json(
       { error: "显示名称不能为空" },
@@ -54,7 +60,7 @@ export async function POST(request: NextRequest) {
 
   if (!VALID_ROLES.includes(role as UserRole)) {
     return NextResponse.json(
-      { error: "无效的角色" },
+      { error: "无效的身份" },
       { status: 400 }
     );
   }
@@ -64,10 +70,10 @@ export async function POST(request: NextRequest) {
     password,
     role: role as UserRole,
     displayName: displayName.trim(),
+    phone: typeof phone === "string" ? phone.trim() : "",
   });
 
   if (!user) {
-    // Generic error to prevent username enumeration
     return NextResponse.json(
       { error: "注册失败，请检查输入信息" },
       { status: 409 }

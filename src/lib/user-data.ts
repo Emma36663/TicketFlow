@@ -44,7 +44,7 @@ export function getUserByUsername(username: string): User | undefined {
   return getUsers().find((u) => u.username === username);
 }
 
-export function createUser(data: { username: string; password: string; role: User["role"]; displayName: string }): User | null {
+export function createUser(data: { username: string; password: string; role: User["role"]; displayName: string; phone?: string }): User | null {
   const users = getUsers();
 
   // Check duplicate username
@@ -58,6 +58,7 @@ export function createUser(data: { username: string; password: string; role: Use
     password: data.password,
     role: data.role,
     displayName: data.displayName,
+    phone: data.phone || "",
   };
 
   users.push(newUser);

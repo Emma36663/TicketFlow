@@ -44,7 +44,6 @@ describe("Auth — Login", () => {
     const u = userEvent.setup();
     await u.type(screen.getByPlaceholderText("请输入用户名"), "u");
     await u.type(screen.getByPlaceholderText("请输入密码"), "p");
-    await u.selectOptions(screen.getByRole("combobox"), "resident");
     await u.click(screen.getByText("登录"));
 
     await waitFor(() => expect(screen.getByText("密码错误")).toBeInTheDocument());
@@ -60,7 +59,6 @@ describe("Auth — Login", () => {
     const u = userEvent.setup();
     await u.type(screen.getByPlaceholderText("请输入用户名"), "zhangsan");
     await u.type(screen.getByPlaceholderText("请输入密码"), "123456");
-    await u.selectOptions(screen.getByRole("combobox"), "resident");
     await u.click(screen.getByText("登录"));
 
     await waitFor(() => {
@@ -77,7 +75,6 @@ describe("Auth — Login", () => {
     const u = userEvent.setup();
     await u.type(screen.getByPlaceholderText("请输入用户名"), "u");
     await u.type(screen.getByPlaceholderText("请输入密码"), "p");
-    await u.selectOptions(screen.getByRole("combobox"), "resident");
     await u.click(screen.getByText("登录"));
 
     expect(screen.getByText("登录中...")).toBeInTheDocument();

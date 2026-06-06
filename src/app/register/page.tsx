@@ -9,7 +9,9 @@ export default function RegisterPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [phone, setPhone] = useState("");
   const [role, setRole] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,6 +19,12 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+
+    if (password !== confirmPassword) {
+      setError("两次输入的密码不一致");
+      return;
+    }
+
     setLoading(true);
 
     const res = await fetch("/api/auth/register", {
@@ -25,8 +33,10 @@ export default function RegisterPage() {
       body: JSON.stringify({
         username,
         password,
+        confirmPassword,
         role,
         displayName,
+        phone,
       }),
     });
 
@@ -85,6 +95,18 @@ export default function RegisterPage() {
           </div>
 
           <div>
+            <label className="block text-sm font-medium mb-1">确认密码</label>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+              placeholder="请再次输入密码"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
+          </div>
+
+          <div>
             <label className="block text-sm font-medium mb-1">昵称</label>
             <input
               type="text"
@@ -97,7 +119,18 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">角色</label>
+            <label className="block text-sm font-medium mb-1">联系电话</label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="手机号码（选填）"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1">身份</label>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value)}
@@ -105,7 +138,7 @@ export default function RegisterPage() {
               className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             >
               <option value="" disabled>
-                请选择角色
+                请选择身份
               </option>
               {ROLES_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>

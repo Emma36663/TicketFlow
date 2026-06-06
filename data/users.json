@@ -33,5 +33,12 @@
     "password": "123456",
     "role": "finance_staff",
     "displayName": "钱七(财务)"
+  },
+  {
+    "id": "1780724883733",
+    "username": "sjc",
+    "password": "sjc029-183158",
+    "role": "resident",
+    "displayName": "sjc"
   }
 ]

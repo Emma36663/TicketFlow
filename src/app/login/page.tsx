@@ -4,11 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "@/components/session-provider";
-import {
-  ROLE_ROUTES,
-  TEST_USERNAMES,
-  ROLES_OPTIONS,
-} from "@/lib/role-config";
+import { ROLE_ROUTES, TEST_USERNAMES, ROLES_OPTIONS } from "@/lib/role-config";
 import type { UserRole } from "@/lib/types";
 
 export default function LoginPage() {
@@ -18,7 +14,6 @@ export default function LoginPage() {
   const justRegistered = searchParams.get("registered") === "1";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -30,7 +25,7 @@ export default function LoginPage() {
     const res = await fetch("/api/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password, role }),
+      body: JSON.stringify({ username, password }),
     });
 
     if (!res.ok) {
@@ -93,25 +88,6 @@ export default function LoginPage() {
               placeholder="请输入密码"
               className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">角色</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              required
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-            >
-              <option value="" disabled>
-                请选择角色
-              </option>
-              {ROLES_OPTIONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
           </div>
 
           <button

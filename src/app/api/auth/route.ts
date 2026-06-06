@@ -10,11 +10,11 @@ import {
 } from "@/lib/auth-utils";
 
 export async function POST(request: NextRequest) {
-  const { username, password, role } = await request.json();
+  const { username, password } = await request.json();
 
-  if (!username || !password || !role) {
+  if (!username || !password) {
     return NextResponse.json(
-      { error: "用户名、密码和角色不能为空" },
+      { error: "用户名和密码不能为空" },
       { status: 400 }
     );
   }
@@ -32,13 +32,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "用户名或密码错误" },
       { status: 401 }
-    );
-  }
-
-  if (user.role !== role) {
-    return NextResponse.json(
-      { error: "角色不匹配，请选择正确的角色" },
-      { status: 403 }
     );
   }
 

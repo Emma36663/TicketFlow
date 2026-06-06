@@ -16,24 +16,24 @@
     "name": "铜球阀 DN20",
     "category": "valve",
     "unit": "个",
-    "quantity": 27,
+    "quantity": 26,
     "unitPrice": 45,
     "minStock": 10,
     "location": "A-02",
     "createdAt": "2026-05-01T08:00:00.000Z",
-    "updatedAt": "2026-06-06T07:17:55.651Z"
+    "updatedAt": "2026-06-06T07:37:04.875Z"
   },
   {
     "id": "3",
     "name": "BV铜芯线 2.5mm²",
     "category": "wire",
     "unit": "卷",
-    "quantity": 15,
+    "quantity": 14,
     "unitPrice": 120,
     "minStock": 5,
     "location": "B-01",
     "createdAt": "2026-05-01T08:00:00.000Z",
-    "updatedAt": "2026-05-01T08:00:00.000Z"
+    "updatedAt": "2026-06-06T07:37:04.846Z"
   },
   {
     "id": "4",

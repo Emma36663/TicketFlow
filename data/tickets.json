@@ -157,5 +157,33 @@
     "createdAt": "2026-06-06T06:06:00.386Z",
     "updatedAt": "2026-06-06T06:29:16.891Z",
     "satisfied": true
+  },
+  {
+    "title": "断电",
+    "description": "断电",
+    "submitter": "sjc",
+    "submitterId": "1780724883733",
+    "priority": "medium",
+    "assignee": "赵六(维修人员)",
+    "assigneeId": "4",
+    "dueDate": "2026-06-07",
+    "materialCost": 165,
+    "laborCost": 0,
+    "paymentStatus": "paid",
+    "room": "102",
+    "phone": "123456",
+    "problemType": "",
+    "address": "building-1",
+    "attachments": [
+      {
+        "name": "屏幕截图 2026-05-21 162257.png",
+        "type": "image/png",
+        "size": 56406
+      }
+    ],
+    "id": "1780731335104_psleant",
+    "status": "waiting_feedback",
+    "createdAt": "2026-06-06T07:35:35.104Z",
+    "updatedAt": "2026-06-06T07:38:26.877Z"
   }
 ]

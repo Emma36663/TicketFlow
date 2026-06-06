@@ -23,5 +23,31 @@
     "operator": "孙八(仓库管理员)",
     "id": "1780730275652",
     "createdAt": "2026-06-06T07:17:55.652Z"
+  },
+  {
+    "materialId": "3",
+    "materialName": "BV铜芯线 2.5mm²",
+    "type": "outbound",
+    "quantity": 1,
+    "unitPrice": 120,
+    "totalCost": 120,
+    "ticketId": "1780731335104_psleant",
+    "remark": "",
+    "operator": "赵六(维修人员)",
+    "id": "1780731424852",
+    "createdAt": "2026-06-06T07:37:04.852Z"
+  },
+  {
+    "materialId": "2",
+    "materialName": "铜球阀 DN20",
+    "type": "outbound",
+    "quantity": 1,
+    "unitPrice": 45,
+    "totalCost": 45,
+    "ticketId": "1780731335104_psleant",
+    "remark": "",
+    "operator": "赵六(维修人员)",
+    "id": "1780731424881",
+    "createdAt": "2026-06-06T07:37:04.881Z"
   }
 ]

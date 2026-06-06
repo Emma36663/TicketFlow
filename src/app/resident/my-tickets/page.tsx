@@ -1,196 +1,20 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import Link from "next/link";
-import type { Ticket, TicketStatus } from "@/lib/types";
-import { useRequireAuth } from "@/components/session-provider";
-import { useToast } from "@/components/toast";
-import { TicketCard } from "@/components/ticket-card";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-const TICKET_GROUPS: { key: string; label: string; statuses: TicketStatus[] }[] = [
-  { key: "submitted", label: "待调度", statuses: ["submitted"] },
-  { key: "in_progress", label: "维修中", statuses: ["dispatched", "doing"] },
-  { key: "waiting_feedback", label: "待评价", statuses: ["waiting_feedback"] },
-  { key: "completed", label: "已完成", statuses: ["completed", "cancelled"] },
-];
-
+// 我的工单已统一到工单中心 (/ticket-center)
+// 此页面仅做自动重定向
 export default function MyTicketsPage() {
-  const { user, loading } = useRequireAuth("resident");
-  const toast = useToast();
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    submitted: false,
-    in_progress: true,
-    waiting_feedback: true,
-    done: false,
-  });
-  const [cancelConfirmId, setCancelConfirmId] = useState<string | null>(null);
-  const [cancelling, setCancelling] = useState(false);
-
-  const toggleGroup = (key: string) => {
-    setExpandedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const fetchTickets = useCallback(async () => {
-    const res = await fetch("/api/tickets");
-    if (res.ok) setTickets(await res.json());
-  }, []);
+  const router = useRouter();
 
   useEffect(() => {
-    if (user) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
-      fetchTickets();
-    }
-  }, [user, fetchTickets]);
-
-  async function handleCancel(ticketId: string) {
-    setCancelling(true);
-    const res = await fetch(`/api/tickets/${ticketId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "cancelled" }),
-    });
-    if (!res.ok) {
-      const body = await res.json();
-      toast.error(body.error || "取消失败");
-    } else {
-      toast.success("工单已撤销");
-    }
-    setCancelling(false);
-    setCancelConfirmId(null);
-    fetchTickets();
-  }
-
-  const grouped = useMemo(() => {
-    return TICKET_GROUPS.map((group) => ({
-      ...group,
-      tickets: tickets
-        .filter((t) => group.statuses.includes(t.status))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    }));
-  }, [tickets]);
-
-  if (loading || !user) {
-    return <div className="flex items-center justify-center min-h-[60vh] text-muted-foreground">加载中...</div>;
-  }
+    router.replace("/ticket-center");
+  }, [router]);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">我的工单</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            当前身份: {user.displayName}{user.room ? ` (${user.room})` : ""} — 共 {tickets.length} 个工单
-          </p>
-        </div>
-        <Link
-          href="/resident"
-          className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-sm hover:bg-muted transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-          </svg>
-          返回报修
-        </Link>
-      </div>
-
-      {tickets.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border p-12 text-center">
-          <p className="text-muted-foreground mb-4">还没有提交过报修工单</p>
-          <Link
-            href="/resident"
-            className="inline-flex items-center gap-1 rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:bg-primary/90 transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            提交报修
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {grouped.map((group) => {
-            if (group.tickets.length === 0) return null;
-            return (
-              <div key={group.key}>
-                <button
-                  onClick={() => toggleGroup(group.key)}
-                  className="flex items-center gap-2 w-full text-left mb-2 group"
-                >
-                  <svg
-                    className={`w-4 h-4 text-muted-foreground transition-transform ${expandedGroups[group.key] ? "rotate-90" : ""}`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                  <span className="text-sm font-semibold text-foreground">{group.label}</span>
-                  <span className="text-xs text-muted-foreground">({group.tickets.length})</span>
-                </button>
-                {expandedGroups[group.key] && (
-                  <div className="space-y-3 border-l-2 border-muted pl-4">
-                    {group.tickets.map((ticket) => (
-                      <TicketCard
-                        key={ticket.id}
-                        ticket={ticket}
-                        actions={
-                          <>
-                            {ticket.status === "submitted" && (
-                              cancelConfirmId === ticket.id ? (
-                                <div className="flex items-center gap-2 justify-end">
-                                  <span className="text-sm text-red-600">确认撤销此工单？</span>
-                                  <button
-                                    onClick={() => setCancelConfirmId(null)}
-                                    className="rounded-md border border-border px-3 py-1 text-sm hover:bg-muted"
-                                    disabled={cancelling}
-                                  >
-                                    取消
-                                  </button>
-                                  <button
-                                    onClick={() => handleCancel(ticket.id)}
-                                    disabled={cancelling}
-                                    className="rounded-md bg-red-500 text-white px-3 py-1 text-sm font-medium hover:bg-red-600 disabled:opacity-50"
-                                  >
-                                    {cancelling ? "撤销中..." : "确认撤销"}
-                                  </button>
-                                </div>
-                              ) : (
-                                <div className="flex justify-end">
-                                  <button
-                                    onClick={() => setCancelConfirmId(ticket.id)}
-                                    className="rounded-md border border-red-200 text-red-600 px-3 py-1 text-sm hover:bg-red-50 transition-colors"
-                                  >
-                                    撤销报修
-                                  </button>
-                                </div>
-                              )
-                            )}
-                            {ticket.status === "waiting_feedback" && (
-                              <div className="flex justify-end">
-                                <Link
-                                  href="/feedback-center"
-                                  className="inline-flex items-center gap-1 rounded-md bg-blue-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-blue-600 transition-colors"
-                                >
-                                  去评价
-                                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-                                  </svg>
-                                </Link>
-                              </div>
-                            )}
-                          </>
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+    <div className="flex items-center justify-center min-h-[60vh] text-muted-foreground">
+      正在跳转到工单中心...
     </div>
   );
 }

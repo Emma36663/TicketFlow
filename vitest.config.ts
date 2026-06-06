@@ -10,6 +10,7 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     environmentMatchGlobs: [
       ["src/__tests__/data/**", "node"],
+      ["src/__tests__/lib/**", "node"],
     ],
   },
   resolve: {

@@ -66,7 +66,7 @@ export default function TechnicianPage() {
         pending.push(t);
       } else if (t.status === "doing") {
         doing.push(t);
-      } else if (t.status === "waiting_feedback" || t.status === "completed" || t.status === "done") {
+      } else if (t.status === "waiting_feedback" || t.status === "completed") {
         completed.push(t);
       }
     }
@@ -458,7 +458,7 @@ export default function TechnicianPage() {
       );
     }
 
-    if (ticket.status === "waiting_feedback" || ticket.status === "completed" || ticket.status === "done") {
+    if (ticket.status === "waiting_feedback" || ticket.status === "completed") {
       return (
         <>
           <div className="flex justify-end mb-3">

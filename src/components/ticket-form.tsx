@@ -19,9 +19,22 @@ interface TicketFormProps {
   submitLabel?: string;
   defaultRoom?: string;
   defaultPhone?: string;
+  showPriority?: boolean;
+  showDueDate?: boolean;
+  showTitle?: boolean;
 }
 
-export function TicketForm({ onSubmit, error, children, submitLabel = "提交 Ticket", defaultRoom = "", defaultPhone = "" }: TicketFormProps) {
+export function TicketForm({
+  onSubmit,
+  error,
+  children,
+  submitLabel = "提交 Ticket",
+  defaultRoom = "",
+  defaultPhone = "",
+  showPriority = true,
+  showDueDate = true,
+  showTitle = true,
+}: TicketFormProps) {
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -43,15 +56,17 @@ export function TicketForm({ onSubmit, error, children, submitLabel = "提交 Ti
       {error && (
         <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">{error}</div>
       )}
-      <div>
-        <label className="block text-sm font-medium mb-1">标题 *</label>
-        <input
-          name="title"
-          required
-          placeholder="描述你要提交的事项"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-        />
-      </div>
+      {showTitle && (
+        <div>
+          <label className="block text-sm font-medium mb-1">标题 *</label>
+          <input
+            name="title"
+            required
+            placeholder="描述你要提交的事项"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          />
+        </div>
+      )}
       <div>
         <label className="block text-sm font-medium mb-1">描述</label>
         <textarea
@@ -63,27 +78,31 @@ export function TicketForm({ onSubmit, error, children, submitLabel = "提交 Ti
       </div>
       {children}
       <div className="flex items-end gap-4">
-        <div>
-          <label className="block text-sm font-medium mb-1">优先级</label>
-          <select
-            name="priority"
-            defaultValue="medium"
-            className="rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-          >
-            <option value="low">低</option>
-            <option value="medium">中</option>
-            <option value="high">高</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">到期日期</label>
-          <input
-            name="dueDate"
-            type="date"
-            className="rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-          />
-        </div>
-        <div className="ml-auto">
+        {showPriority && (
+          <div>
+            <label className="block text-sm font-medium mb-1">优先级</label>
+            <select
+              name="priority"
+              defaultValue="medium"
+              className="rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            >
+              <option value="low">低</option>
+              <option value="medium">中</option>
+              <option value="high">高</option>
+            </select>
+          </div>
+        )}
+        {showDueDate && (
+          <div>
+            <label className="block text-sm font-medium mb-1">到期日期</label>
+            <input
+              name="dueDate"
+              type="date"
+              className="rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
+          </div>
+        )}
+        <div className={showPriority || showDueDate ? "ml-auto" : ""}>
           <button
             type="submit"
             className="inline-flex items-center gap-1 rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-medium hover:bg-primary/90 transition-colors"

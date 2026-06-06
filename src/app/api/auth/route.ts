@@ -43,8 +43,9 @@ export async function POST(request: NextRequest) {
     username: user.username,
     role: user.role,
     displayName: user.displayName,
-    room: user.room,
-    phone: user.phone,
+    room: user.room || "",
+    phone: user.phone || "",
+    address: user.address || "",
   });
 
   setSessionCookie(response, sessionToken);

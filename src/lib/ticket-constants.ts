@@ -52,6 +52,12 @@ const PRIORITY_OPTIONS = [
   })),
 ];
 
+const BUILDING_LABELS: Record<string, string> = {
+  "building-1": "1栋",
+  "building-2": "2栋",
+  "building-3": "3栋",
+};
+
 const PROBLEM_TYPE_LABELS: Record<string, string> = {
   water: "水管/漏水",
   electric: "电路/照明",
@@ -103,6 +109,7 @@ export {
   STATUS_OPTIONS,
   PRIORITY_OPTIONS,
   PROBLEM_TYPE_LABELS,
+  BUILDING_LABELS,
   FEEDBACK_STATS_COLORS,
   VALID_TRANSITIONS,
 };

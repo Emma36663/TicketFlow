@@ -11,7 +11,7 @@ function ensureUserFile(): void {
   }
   if (!existsSync(USER_FILE)) {
     const seed: User[] = [
-      { id: "1", username: "zhangsan", password: "123456", role: "resident", displayName: "张三(住户)" },
+      { id: "1", username: "zhangsan", password: "123456", role: "resident", displayName: "张三(住户)", room: "A-301", phone: "13800001234", address: "building-1" },
       { id: "2", username: "lisi", password: "123456", role: "property_manager", displayName: "李四(物业管理员)" },
       { id: "3", username: "wangwu", password: "123456", role: "dispatcher", displayName: "王五(调度员)" },
       { id: "4", username: "zhaoliu", password: "123456", role: "technician", displayName: "赵六(维修人员)" },
@@ -64,4 +64,13 @@ export function createUser(data: { username: string; password: string; role: Use
   users.push(newUser);
   writeFileSync(USER_FILE, JSON.stringify(users, null, 2), "utf-8");
   return newUser;
+}
+
+export function updateUser(id: string, patch: Partial<Pick<User, "displayName" | "phone" | "room" | "address">>): User | undefined {
+  const users = getUsers();
+  const idx = users.findIndex((u) => u.id === id);
+  if (idx === -1) return undefined;
+  users[idx] = { ...users[idx], ...patch };
+  writeFileSync(USER_FILE, JSON.stringify(users, null, 2), "utf-8");
+  return users[idx];
 }

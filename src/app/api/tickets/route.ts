@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { title, description, priority, dueDate, room, phone, problemType } =
+  const { title, description, priority, dueDate, room, phone, problemType, address, attachments } =
     body;
 
   if (!title) {
@@ -59,6 +59,8 @@ export async function POST(request: NextRequest) {
     room: room || user.room || "",
     phone: phone || user.phone || "",
     problemType: problemType || "",
+    address: address || "",
+    attachments: attachments || [],
   });
 
   return NextResponse.json(ticket, { status: 201 });

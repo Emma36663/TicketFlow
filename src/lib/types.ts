@@ -8,6 +8,14 @@ export type UserRole =
 
 export type ProblemType = "water" | "electric" | "door" | "elevator" | "hvac" | "other";
 
+export type BuildingType = "building-1" | "building-2" | "building-3";
+
+export interface Attachment {
+  name: string;
+  type: string;
+  size: number;
+}
+
 export interface User {
   id: string;
   username: string;
@@ -16,6 +24,7 @@ export interface User {
   displayName: string;
   room?: string;
   phone?: string;
+  address?: string;
 }
 
 // ── Ticket Types ──────────────────────────────────────────
@@ -45,6 +54,8 @@ export interface Ticket {
   room?: string;
   phone?: string;
   problemType?: string;
+  address?: string;
+  attachments?: Attachment[];
 }
 
 // ── Asset Types ─────────────────────────────────────────────

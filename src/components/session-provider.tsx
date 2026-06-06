@@ -12,6 +12,7 @@ interface SessionUser {
   displayName: string;
   room?: string;
   phone?: string;
+  address?: string;
 }
 
 interface SessionContextValue {
@@ -69,6 +70,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial session fetch
     fetchSession();
   }, [fetchSession]);
 

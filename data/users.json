@@ -4,7 +4,10 @@
     "username": "zhangsan",
     "password": "123456",
     "role": "resident",
-    "displayName": "张三(住户)"
+    "displayName": "张三(住户)",
+    "room": "A-301",
+    "phone": "13800001234",
+    "address": "building-1"
   },
   {
     "id": "2",

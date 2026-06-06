@@ -22,9 +22,14 @@ export default function AssetManagementPage() {
   const [typeFilter, setTypeFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
-  const fetchAssets = useCallback(async () => {
+  const fetchAssets = useCallback(async (type?: string, status?: string) => {
     try {
-      const res = await fetch("/api/assets");
+      const params = new URLSearchParams();
+      if (type) params.set("type", type);
+      if (status) params.set("status", status);
+      const query = params.toString();
+      const url = `/api/assets${query ? `?${query}` : ""}`;
+      const res = await fetch(url);
       if (res.ok) {
         setAssets(await res.json());
       }
@@ -36,17 +41,9 @@ export default function AssetManagementPage() {
   useEffect(() => {
     if (!loading && user) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
-      fetchAssets();
+      fetchAssets(typeFilter, statusFilter);
     }
-  }, [loading, user, fetchAssets]);
-
-  const filteredAssets = useMemo(() => {
-    return assets.filter((a) => {
-      if (typeFilter && a.type !== typeFilter) return false;
-      if (statusFilter && a.status !== statusFilter) return false;
-      return true;
-    });
-  }, [assets, typeFilter, statusFilter]);
+  }, [loading, user, fetchAssets, typeFilter, statusFilter]);
 
   const stats = useMemo(() => {
     return {
@@ -70,7 +67,7 @@ export default function AssetManagementPage() {
     });
     if (res.ok) {
       toast.info("资产状态已更新");
-      fetchAssets();
+      fetchAssets(typeFilter, statusFilter);
     } else {
       toast.error("状态更新失败");
     }
@@ -81,7 +78,7 @@ export default function AssetManagementPage() {
     const res = await fetch(`/api/assets/${id}`, { method: "DELETE" });
     if (res.ok) {
       toast.info("资产已删除");
-      fetchAssets();
+      fetchAssets(typeFilter, statusFilter);
     } else {
       toast.error("删除失败");
     }
@@ -102,7 +99,7 @@ export default function AssetManagementPage() {
     });
     if (res.ok) {
       toast.success("资产创建成功");
-      fetchAssets();
+      fetchAssets(typeFilter, statusFilter);
     } else {
       const result = await res.json();
       setFormError(result.error || "创建失败");
@@ -186,15 +183,15 @@ export default function AssetManagementPage() {
       {/* Asset list */}
       <div className="mb-6">
         <h2 className="text-lg font-semibold mb-3">
-          资产清单 ({filteredAssets.length})
+          资产清单 ({assets.length})
         </h2>
-        {filteredAssets.length === 0 ? (
+        {assets.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
             暂无资产数据
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredAssets.map((asset) => (
+            {assets.map((asset) => (
               <AssetCard
                 key={asset.id}
                 asset={asset}

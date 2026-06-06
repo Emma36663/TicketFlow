@@ -31,8 +31,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const user = getSessionUser(request);
-  if (!user || user.role !== "warehouse_manager") {
-    return NextResponse.json({ error: "仅仓库管理员可操作" }, { status: 403 });
+  const isWarehouse = user?.role === "warehouse_manager";
+  const isTechnician = user?.role === "technician";
+
+  if (!user || (!isWarehouse && !isTechnician)) {
+    return NextResponse.json({ error: "无权操作" }, { status: 403 });
   }
 
   const body = await request.json();
@@ -43,6 +46,16 @@ export async function POST(request: NextRequest) {
   }
   if (quantity <= 0) {
     return NextResponse.json({ error: "数量必须大于0" }, { status: 400 });
+  }
+
+  // Technician can only do outbound and must link to a ticket
+  if (isTechnician) {
+    if (type !== "outbound") {
+      return NextResponse.json({ error: "维修人员只能进行材料领用" }, { status: 403 });
+    }
+    if (!ticketId) {
+      return NextResponse.json({ error: "领用材料必须关联工单" }, { status: 400 });
+    }
   }
 
   const material = getMaterialById(materialId);
@@ -74,7 +87,7 @@ export async function POST(request: NextRequest) {
       }
     }
   } else {
-    // For inbound: add to stock
+    // For inbound: add to stock (warehouse_manager only, already enforced above)
     adjustStock(materialId, quantity);
   }
 

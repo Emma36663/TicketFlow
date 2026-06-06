@@ -173,4 +173,89 @@ describe("Module 5 — Technician Portal", () => {
       expect(images.length).toBeGreaterThanOrEqual(2);
     });
   });
+
+  // ── Material requisition tests ──────────────────────────
+
+  it("shows '材料领用' button on doing tickets", async () => {
+    const tickets = [{
+      id: "1", title: "进行中工单", description: "", status: "doing", priority: "high",
+      assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
+      createdAt: "2026-05-30T10:00:00Z", updatedAt: "2026-05-30T10:00:00Z",
+      materialCost: 0, laborCost: 0, paymentStatus: "unpaid",
+    }];
+    // First fetch: tickets, second fetch: materials
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
+
+    const { default: Page } = await import("@/app/technician-portal/page");
+    render(<ToastProvider><Page /></ToastProvider>);
+
+    // Switch to "进行中" tab
+    await waitFor(() => expect(screen.getByText("进行中")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByText("进行中"));
+
+    await waitFor(() => expect(screen.getByText("材料领用")).toBeInTheDocument());
+  });
+
+  it("opens material requisition panel when clicking '材料领用'", async () => {
+    const tickets = [{
+      id: "1", title: "进行中工单", description: "", status: "doing", priority: "high",
+      assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
+      createdAt: "2026-05-30T10:00:00Z", updatedAt: "2026-05-30T10:00:00Z",
+      materialCost: 0, laborCost: 0, paymentStatus: "unpaid",
+    }];
+    const materials = [{
+      id: "1", name: "PPR水管 25mm", category: "pipe", unit: "米",
+      quantity: 200, unitPrice: 8, minStock: 50, location: "A-01",
+      createdAt: "", updatedAt: "",
+    }];
+
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => materials } as Response);
+
+    const { default: Page } = await import("@/app/technician-portal/page");
+    render(<ToastProvider><Page /></ToastProvider>);
+
+    await waitFor(() => expect(screen.getByText("进行中")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByText("进行中"));
+    await waitFor(() => expect(screen.getByText("材料领用")).toBeInTheDocument());
+
+    // Click "材料领用"
+    await userEvent.setup().click(screen.getByText("材料领用"));
+
+    await waitFor(() => {
+      expect(screen.getByText("确认领用")).toBeInTheDocument();
+      expect(screen.getByText(/为该工单领用/)).toBeInTheDocument();
+    });
+  });
+
+  it("closes material requisition panel on second click", async () => {
+    const tickets = [{
+      id: "1", title: "进行中工单", description: "", status: "doing", priority: "high",
+      assignee: "王五", assigneeId: "3", submitter: "张三", submitterId: "1", dueDate: "",
+      createdAt: "2026-05-30T10:00:00Z", updatedAt: "2026-05-30T10:00:00Z",
+      materialCost: 0, laborCost: 0, paymentStatus: "unpaid",
+    }];
+
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({ ok: true, json: async () => tickets } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => [] } as Response);
+
+    const { default: Page } = await import("@/app/technician-portal/page");
+    render(<ToastProvider><Page /></ToastProvider>);
+
+    await waitFor(() => expect(screen.getByText("进行中")).toBeInTheDocument());
+    await userEvent.setup().click(screen.getByText("进行中"));
+    await waitFor(() => expect(screen.getByText("材料领用")).toBeInTheDocument());
+
+    // Open
+    await userEvent.setup().click(screen.getByText("材料领用"));
+    await waitFor(() => expect(screen.getByText("确认领用")).toBeInTheDocument());
+
+    // Close
+    await userEvent.setup().click(screen.getByText("材料领用"));
+    await waitFor(() => expect(screen.queryByText("确认领用")).not.toBeInTheDocument());
+  });
 });

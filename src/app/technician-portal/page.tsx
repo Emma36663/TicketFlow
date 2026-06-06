@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import type { Ticket } from "@/lib/types";
+import type { Ticket, Material } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
 import { useToast } from "@/components/toast";
 import { TicketCard } from "@/components/ticket-card";
@@ -39,17 +39,34 @@ export default function TechnicianPage() {
     slot: "before" | "after";
   } | null>(null);
 
+  // Material requisition state
+  const [materials, setMaterials] = useState<Material[]>([]);
+  const [materialReqOpen, setMaterialReqOpen] = useState<string | null>(null); // ticketId
+  const [reqMaterialId, setReqMaterialId] = useState("");
+  const [reqQty, setReqQty] = useState("1");
+  const [reqRemark, setReqRemark] = useState("");
+
   const fetchTickets = useCallback(async () => {
     const res = await fetch("/api/tickets");
     if (res.ok) setTickets(await res.json());
+  }, []);
+
+  const fetchMaterials = useCallback(async () => {
+    try {
+      const res = await fetch("/api/materials");
+      if (res.ok) setMaterials(await res.json());
+    } catch {
+      // ignore
+    }
   }, []);
 
   useEffect(() => {
     if (user) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
       fetchTickets();
+      fetchMaterials();
     }
-  }, [user, fetchTickets]);
+  }, [user, fetchTickets, fetchMaterials]);
 
   // ── Group tickets by status ─────────────────────────────
 
@@ -198,6 +215,62 @@ export default function TechnicianPage() {
 
     setActing(null);
     setPhotoEditing(null);
+  }
+
+  // ── Material Requisition ────────────────────────────────
+
+  async function handleMaterialRequest(ticketId: string) {
+    const qty = parseFloat(reqQty) || 0;
+    if (!reqMaterialId) {
+      toast.error("请选择材料");
+      return;
+    }
+    if (qty <= 0) {
+      toast.error("数量必须大于0");
+      return;
+    }
+
+    const material = materials.find((m) => m.id === reqMaterialId);
+    if (!material) {
+      toast.error("材料不存在");
+      return;
+    }
+    if (material.quantity < qty) {
+      toast.error(`库存不足，当前库存: ${material.quantity} ${material.unit}`);
+      return;
+    }
+
+    setActing(ticketId);
+    const res = await fetch("/api/material-records", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        materialId: reqMaterialId,
+        type: "outbound",
+        quantity: qty,
+        ticketId,
+        remark: reqRemark,
+      }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json();
+      toast.error(data.error || "领用失败");
+    } else {
+      const record = await res.json();
+      toast.success(
+        `已领用 ${material.name} ×${qty}${material.unit}，费用 ¥${record.totalCost} 已计入工单`
+      );
+      // Refresh data
+      fetchTickets();
+      fetchMaterials();
+    }
+
+    setActing(null);
+    setMaterialReqOpen(null);
+    setReqMaterialId("");
+    setReqQty("1");
+    setReqRemark("");
   }
 
   // ── Render Helpers ─────────────────────────────────────
@@ -386,33 +459,114 @@ export default function TechnicianPage() {
     if (costEditing === ticket.id) return renderCostEdit(ticket);
     if (returnEditId === ticket.id) return renderCannotCompleteInput(ticket.id);
 
+    const isMaterialReqOpen = materialReqOpen === ticket.id;
+
     return (
-      <div className="flex justify-end gap-2">
-        <button
-          onClick={() => {
-            setReturnEditId(ticket.id);
-            setReturnReason("");
-          }}
-          disabled={acting === ticket.id}
-          className="inline-flex items-center gap-1 rounded-md border border-red-300 text-red-600 px-4 py-1.5 text-sm font-medium hover:bg-red-50 disabled:opacity-50 transition-colors"
-        >
-          无法完成
-        </button>
-        <button
-          onClick={() => {
-            setCostEditing(ticket.id);
-            setCosts({
-              materialCost: String(ticket.materialCost || 0),
-              laborCost: String(ticket.laborCost || 0),
-            });
-          }}
-          className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-          </svg>
-          标记完成
-        </button>
+      <div>
+        <div className="flex justify-end gap-2">
+          <button
+            onClick={() => {
+              setReturnEditId(ticket.id);
+              setReturnReason("");
+            }}
+            disabled={acting === ticket.id}
+            className="inline-flex items-center gap-1 rounded-md border border-red-300 text-red-600 px-4 py-1.5 text-sm font-medium hover:bg-red-50 disabled:opacity-50 transition-colors"
+          >
+            无法完成
+          </button>
+          <button
+            onClick={() => {
+              setMaterialReqOpen(isMaterialReqOpen ? null : ticket.id);
+              // Set default material if available
+              if (!isMaterialReqOpen && materials.length > 0 && !reqMaterialId) {
+                setReqMaterialId(materials[0].id);
+              }
+            }}
+            disabled={acting === ticket.id}
+            className="inline-flex items-center gap-1 rounded-md border border-amber-400 text-amber-700 px-4 py-1.5 text-sm font-medium hover:bg-amber-50 disabled:opacity-50 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+            材料领用
+          </button>
+          <button
+            onClick={() => {
+              setCostEditing(ticket.id);
+              setCosts({
+                materialCost: String(ticket.materialCost || 0),
+                laborCost: String(ticket.laborCost || 0),
+              });
+            }}
+            className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+            </svg>
+            标记完成
+          </button>
+        </div>
+
+        {/* Material requisition panel */}
+        {isMaterialReqOpen && (
+          <div className="mt-3 p-3 rounded-md border border-amber-200 bg-amber-50/50">
+            <p className="text-xs text-muted-foreground mb-2 font-medium">
+              为该工单领用仓库材料，费用自动计入
+            </p>
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <label className="block text-xs text-muted-foreground mb-1">选择材料</label>
+                <select
+                  value={reqMaterialId}
+                  onChange={(e) => setReqMaterialId(e.target.value)}
+                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                >
+                  {materials.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} (库存: {m.quantity}{m.unit} | ¥{m.unitPrice}/{m.unit})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ width: 100 }}>
+                <label className="block text-xs text-muted-foreground mb-1">数量</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={reqQty}
+                  onChange={(e) => setReqQty(e.target.value)}
+                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                />
+              </div>
+              <div style={{ width: 80 }}>
+                <label className="block text-xs text-muted-foreground mb-1">预计</label>
+                <div className="text-xs text-muted-foreground px-2 py-1.5">
+                  ¥{(() => {
+                    const m = materials.find((x) => x.id === reqMaterialId);
+                    return m ? (m.unitPrice * (parseFloat(reqQty) || 0)).toFixed(2) : "0.00";
+                  })()}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-end gap-2 mt-2">
+              <div className="flex-1">
+                <input
+                  value={reqRemark}
+                  onChange={(e) => setReqRemark(e.target.value)}
+                  placeholder="备注（可选）"
+                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                />
+              </div>
+              <button
+                onClick={() => handleMaterialRequest(ticket.id)}
+                disabled={acting === ticket.id}
+                className="inline-flex items-center gap-1 rounded-md bg-amber-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-amber-600 disabled:opacity-50 transition-colors shrink-0"
+              >
+                确认领用
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

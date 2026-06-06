@@ -7,8 +7,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const user = getSessionUser(request);
-  if (!user || user.role !== "warehouse_manager") {
-    return NextResponse.json({ error: "仅仓库管理员可访问" }, { status: 403 });
+  if (!user || (user.role !== "warehouse_manager" && user.role !== "technician")) {
+    return NextResponse.json({ error: "无权访问" }, { status: 403 });
   }
 
   const { id } = await params;

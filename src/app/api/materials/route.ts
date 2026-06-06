@@ -4,8 +4,8 @@ import { getSessionUser } from "@/lib/auth-utils";
 
 export async function GET(request: NextRequest) {
   const user = getSessionUser(request);
-  if (!user || user.role !== "warehouse_manager") {
-    return NextResponse.json({ error: "仅仓库管理员可访问" }, { status: 403 });
+  if (!user || (user.role !== "warehouse_manager" && user.role !== "technician")) {
+    return NextResponse.json({ error: "无权访问" }, { status: 403 });
   }
 
   const { searchParams } = new URL(request.url);

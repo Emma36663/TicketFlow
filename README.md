@@ -1,373 +1,168 @@
-# Smart Property Management System
+# 智慧物业管理平台
 
-A role-based property management platform designed to streamline maintenance requests, dispatch operations, asset management, and financial reporting.
-
----
-
-## Project Overview
-
-Smart Property Management System is a web-based application that allows residents, property managers, dispatchers, technicians, and finance staff to collaborate through a unified maintenance workflow.
-
-The system focuses on:
-
-* Maintenance Ticket Management
-* Work Order Dispatching
-* Repair Tracking
-* Resident Feedback
-* Financial Reporting
-* Asset Management
+基于角色的物业管理平台，支持住户报修、工单调度、维修跟踪、费用管理、仓库物料和资产管理的统一工作流系统。
 
 ---
 
-## Core Workflow
-
-Resident submits repair request
-
-↓
-
-Ticket created (Pending)
-
-↓
-
-Dispatcher assigns technician
-
-↓
-
-Ticket becomes Assigned
-
-↓
-
-Technician starts repair
-
-↓
-
-Ticket becomes In Progress
-
-↓
-
-Technician completes repair
-
-↓
-
-Ticket becomes Waiting Feedback
-
-↓
-
-Resident confirms completion
-
-↓
-
-Ticket becomes Completed
-
----
-
-## User Roles
-
-### Resident
-
-Responsibilities:
-
-* Submit repair requests
-* Track ticket status
-* Provide repair feedback
-
-Accessible Pages:
-
-* Resident Portal
-* My Tickets
-* Feedback Center
-
----
-
-### Property Manager
-
-Responsibilities:
-
-* Monitor system operations
-* Review maintenance performance
-* Manage property assets
-
-Accessible Pages:
-
-* Dashboard
-* Ticket Center
-* Asset Management
-
----
-
-### Dispatcher
-
-Responsibilities:
-
-* Review pending tickets
-* Assign technicians
-* Monitor dispatch status
-
-Accessible Pages:
-
-* Ticket Center
-* Dispatch Center
-
----
-
-### Technician
-
-Responsibilities:
-
-* View assigned jobs
-* Update repair progress
-* Record repair costs
-
-Accessible Pages:
-
-* Technician Portal
-
----
-
-### Finance Staff
-
-Responsibilities:
-
-* Review maintenance expenses
-* Generate monthly reports
-* Monitor payment status
-
-Accessible Pages:
-
-* Finance Center
-
----
-
-## System Modules
-
-### Dashboard
-
-Provides high-level operational statistics:
-
-* Total Tickets
-* Pending Tickets
-* In Progress Tickets
-* Completed Tickets
-* Total Maintenance Cost
-* Abnormal Assets
-
----
-
-### Resident Portal
-
-Allows residents to submit maintenance requests.
-
-Ticket Fields:
-
-* Name
-* Room Number
-* Phone
-* Problem Type
-* Description
-* Priority
-
----
-
-### Ticket Center
-
-Centralized ticket management.
-
-Features:
-
-* View all tickets
-* Search tickets
-* Filter by status
-* Filter by priority
-* View ticket details
-
----
-
-### Dispatch Center
-
-Handles technician assignment.
-
-Features:
-
-* View pending tickets
-* Assign technicians
-* Update ticket status
-
----
-
-### Technician Portal
-
-Repair execution interface.
-
-Features:
-
-* View assigned work orders
-* Start repair
-* Update progress
-* Record repair notes
-* Submit repair costs
-
----
-
-### Feedback Center
-
-Resident acceptance and evaluation.
-
-Features:
-
-* Confirm completion
-* Submit rating
-* Provide feedback
-
----
-
-### Finance Center
-
-Financial reporting module.
-
-Features:
-
-* Material cost tracking
-* Labor cost tracking
-* Total cost reporting
-* Monthly financial reports
-
----
-
-### Asset Management
-
-Property asset lifecycle management.
-
-Supported Assets:
-
-* Elevator
-* Air Conditioner
-* Fire Equipment
-* Camera
-* Water Pump
-* Parking Gate
-
-Features:
-
-* Asset inventory
-* Status management
-* Maintenance scheduling
-
----
-
-## Ticket Status Lifecycle
-
-| Status           | Description                   |
-| ---------------- | ----------------------------- |
-| Pending          | Waiting for processing        |
-| Assigned         | Assigned to technician        |
-| In Progress      | Repair in progress            |
-| Waiting Feedback | Waiting resident confirmation |
-| Completed        | Finished successfully         |
-| Rejected         | Rework required               |
-
----
-
-## Data Models
-
-### Ticket
-
-```ts
-interface Ticket {
-  id: string;
-  residentName: string;
-  room: string;
-  phone: string;
-  type: string;
-  description: string;
-  priority: string;
-  status: string;
-  worker: string;
-  materialCost: number;
-  laborCost: number;
-  rating: number;
-  feedback: string;
-  createdAt: string;
-}
-```
-
-### Worker
-
-```ts
-interface Worker {
-  id: string;
-  name: string;
-  skill: string;
-  status: string;
-}
-```
-
-### Asset
-
-```ts
-interface Asset {
-  id: string;
-  name: string;
-  location: string;
-  status: string;
-  nextMaintenanceDate: string;
-}
+## 快速开始
+
+```bash
+npm install
+npm run dev        # 开发服务器 → http://localhost:3000
+npm run build      # 生产构建
+npx vitest run     # 运行测试
 ```
 
 ---
 
-## Development Strategy
+## 测试账号
 
-### Phase 1
+所有账号密码均为 `123456`：
 
-Independent module development
-
-* No database required
-* Use mock data
-* Focus on UI and workflow
-
-### Phase 2
-
-System integration
-
-* Shared data source
-* API connection
-* Cross-module synchronization
-
-### Phase 3
-
-Final demonstration
-
-1. Resident Login
-2. Submit Repair Request
-3. Manager Reviews Ticket
-4. Dispatcher Assigns Technician
-5. Technician Repairs Issue
-6. Resident Confirms Completion
-7. Finance Reviews Costs
-8. Manager Reviews Assets
+| 身份 | 用户名 | 可访问页面 |
+|---|---|---|
+| 住户 | `zhangsan` | 住户服务台、我的工单、反馈中心 |
+| 物业管理员 | `lisi` | 物业仪表盘、工单中心、资产管理 |
+| 调度员 | `wangwu` | 调度中心、工单中心 |
+| 维修人员 | `zhaoliu` | 技师门户（接单/维修/领料/上传照片） |
+| 财务 | `qianqi` | 财务中心（费用报告/支付管理） |
+| 仓库管理员 | `sunba` | 仓库管理（物料入库/出库/库存） |
 
 ---
 
-## Team Structure
+## 系统架构
 
-| Member | Module            |
-| ------ | ----------------- |
-| #1     | Dashboard         |
-| #2     | Resident Portal   |
-| #3     | Ticket Center     |
-| #4     | Dispatch Center   |
-| #5     | Technician Portal |
-| #6     | Feedback Center   |
-| #7     | Finance Center    |
-| #8     | Asset Management  |
+```
+src/
+├── app/                    # Next.js App Router 页面和 API
+│   ├── login/              # 登录页
+│   ├── register/           # 注册页
+│   ├── profile/            # 个人信息（所有角色通用）
+│   ├── resident/           # 住户服务台 + 我的工单 + 个人资料
+│   ├── property-manager/   # 物业仪表盘
+│   ├── dispatch-center/    # 调度中心
+│   ├── technician-portal/  # 技师门户
+│   ├── feedback-center/    # 反馈中心
+│   ├── finance-center/     # 财务中心
+│   ├── asset-management/   # 资产管理
+│   ├── ticket-center/      # 工单中心（跨角色视图）
+│   ├── warehouse/          # 仓库管理
+│   └── api/                # API 路由
+├── components/             # 共享组件
+│   ├── auth-guard.tsx      # 登录守卫（通用）
+│   ├── user-profile.tsx    # 个人资料编辑
+│   ├── app-shell.tsx       # 应用外壳（导航 + Session）
+│   ├── session-provider.tsx # 认证状态管理
+│   ├── loading-spinner.tsx  # 加载指示器
+│   ├── error-alert.tsx      # 错误提示
+│   └── ...
+├── lib/                    # 工具库
+│   ├── types.ts            # 类型定义
+│   ├── role-config.ts      # 角色配置（单一数据源）
+│   ├── auth-utils.ts       # 认证工具（session/速率限制）
+│   ├── ticket-data.ts      # 工单数据层
+│   ├── user-data.ts        # 用户数据层
+│   ├── material-data.ts    # 物料数据层
+│   └── ...
+└── __tests__/              # 测试（16 文件 / 124 条）
+```
 
 ---
 
-## Future Enhancements
+## 工单流程
 
-* Database Integration
-* Real-Time Notifications
-* Mobile Application
-* AI Maintenance Assistant
-* Predictive Asset Maintenance
-* Automated Financial Reports
+```
+住户提交报修 → 调度员分配技师 → 技师接单维修 → 技师完工上报费用
+    ↓                                                      ↓
+  可撤销                                            住户确认评价
+                                                        ↓
+                                              财务审核支付
+```
+
+**状态流转：** `submitted → dispatched → doing → waiting_feedback → completed`
+
+---
+
+## 技术栈
+
+| 类别 | 技术 |
+|---|---|
+| 框架 | Next.js 16 (App Router) |
+| 语言 | TypeScript 5 |
+| 样式 | Tailwind CSS 4 |
+| UI 组件 | Radix UI |
+| 测试 | Vitest 4 + Testing Library |
+| 数据层 | JSON 文件存储（Phase 1） |
+
+---
+
+## 开发规范
+
+### 新建页面接入登录
+
+```tsx
+import { AuthGuard } from "@/components/auth-guard";
+
+export default function MyPage() {
+  return (
+    <AuthGuard role="technician">
+      {(user) => <div>欢迎, {user.displayName}</div>}
+    </AuthGuard>
+  );
+}
+```
+
+### API 认证
+
+```ts
+import { getSessionUser } from "@/lib/auth-utils";
+
+export async function GET(request: NextRequest) {
+  const user = getSessionUser(request);
+  if (!user) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  // ...
+}
+```
+
+### 测试规范
+
+- 测试文件 **不要** `import from "vitest"`（`globals: true` 已全局注入）
+- 数据层/lib 测试用 Node 环境，组件/模块测试用 jsdom 环境
+
+---
+
+## 文档索引
+
+| 文档 | 说明 |
+|---|---|
+| [AUTH_GUIDE.md](docs/AUTH_GUIDE.md) | 登录系统接入指南 |
+| [TEST_GUIDE.md](docs/TEST_GUIDE.md) | 测试结构和使用说明 |
+| [CHANGELOG.md](docs/CHANGELOG.md) | 开发记录 |
+| [TASK_ALLOCATION.md](docs/TASK_ALLOCATION.md) | CCR 审查任务分配 |
+| [openspec/](openspec/) | 变更提案和架构规范 |
+
+---
+
+## 团队分工
+
+| 成员 | 模块 |
+|---|---|
+| #0 sjc | 登录注册 + 共享基础设施 |
+| #1 | 物业仪表盘 Dashboard |
+| #2 | 住户门户 Resident Portal |
+| #3 | 工单中心 Ticket Center |
+| #4 | 调度中心 Dispatch Center |
+| #5 | 技师门户 Technician Portal |
+| #6 | 反馈中心 Feedback Center |
+| #7 | 财务中心 Finance Center |
+| #8 | 资产管理 Asset Management |
+
+---
+
+## 开发阶段
+
+| 阶段 | 目标 |
+|---|---|
+| Phase 1 | 独立模块开发，JSON mock 数据 |
+| Phase 2 | 统一数据源，API 对接 |
+| Phase 3 | 端到端演示流程 |

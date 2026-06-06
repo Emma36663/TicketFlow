@@ -1,4 +1,5 @@
 import { ROLE_LABELS, ROLE_ROUTES } from "./role-config";
+import type { TicketStatus, UserRole } from "./types";
 
 // Re-export for backward compatibility
 export { ROLE_LABELS, ROLE_ROUTES };
@@ -66,6 +67,34 @@ const FEEDBACK_STATS_COLORS = {
   returned: "text-red-500",
 };
 
+// Centralized state transition rules — single source of truth for all API routes
+const VALID_TRANSITIONS: Partial<
+  Record<UserRole, Partial<Record<TicketStatus, TicketStatus[]>>>
+> = {
+  dispatcher: {
+    submitted: ["dispatched"],
+    dispatched: [],
+    doing: [],
+    waiting_feedback: [],
+    completed: [],
+    cancelled: [],
+  },
+  technician: {
+    submitted: [],
+    dispatched: ["doing"],
+    doing: ["waiting_feedback", "dispatched"],
+    waiting_feedback: [],
+    completed: [],
+  },
+  resident: {
+    submitted: ["cancelled"],
+    dispatched: [],
+    doing: [],
+    waiting_feedback: ["completed", "doing"],
+    completed: [],
+  },
+};
+
 export {
   STATUS_LABELS,
   STATUS_COLORS,
@@ -75,4 +104,5 @@ export {
   PRIORITY_OPTIONS,
   PROBLEM_TYPE_LABELS,
   FEEDBACK_STATS_COLORS,
+  VALID_TRANSITIONS,
 };

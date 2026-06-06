@@ -19,6 +19,109 @@ interface FormData {
 
 type Tab = "pending" | "dispatched";
 
+// Extracted DispatchForm for stable reference — avoids full re-render of all cards
+function DispatchForm({
+  ticketId,
+  isRedispatch,
+  formData,
+  errors,
+  technicians,
+  onUpdateForm,
+  onDispatch,
+  onRedispatch,
+  onCancelRedispatch,
+  dispatching,
+  redispatchingLoading,
+}: {
+  ticketId: string;
+  isRedispatch?: boolean;
+  formData: FormData;
+  errors: Record<string, string>;
+  technicians: TechnicianOption[];
+  onUpdateForm: (id: string, partial: Partial<FormData>) => void;
+  onDispatch: (id: string) => void;
+  onRedispatch: (id: string) => void;
+  onCancelRedispatch: () => void;
+  dispatching: string | null;
+  redispatchingLoading: string | null;
+}) {
+  return (
+    <>
+      {errors[ticketId] && (
+        <div className="rounded-md bg-red-50 border border-red-200 p-2 text-sm text-red-700 mb-2">
+          {errors[ticketId]}
+        </div>
+      )}
+      <div className="flex items-end gap-3">
+        <div className="flex-1">
+          <label className="block text-xs text-muted-foreground mb-1">优先级</label>
+          <select
+            value={formData.priority}
+            onChange={(e) => onUpdateForm(ticketId, { priority: e.target.value as TicketPriority })}
+            className="rounded-md border border-border bg-background px-2 py-1 text-sm w-full"
+          >
+            <option value="low">低</option>
+            <option value="medium">中</option>
+            <option value="high">高</option>
+          </select>
+        </div>
+        <div className="flex-1">
+          <label className="block text-xs text-muted-foreground mb-1">指派给 *</label>
+          <select
+            value={formData.assigneeId}
+            onChange={(e) => onUpdateForm(ticketId, { assigneeId: e.target.value })}
+            className="rounded-md border border-border bg-background px-2 py-1 text-sm w-full"
+          >
+            <option value="">-- 选择维修人员 --</option>
+            {technicians.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.displayName}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex-1">
+          <label className="block text-xs text-muted-foreground mb-1">到期日期</label>
+          <input
+            type="date"
+            value={formData.dueDate}
+            onChange={(e) => onUpdateForm(ticketId, { dueDate: e.target.value })}
+            className="rounded-md border border-border bg-background px-2 py-1 text-sm w-full"
+          />
+        </div>
+        {isRedispatch ? (
+          <>
+            <button
+              onClick={onCancelRedispatch}
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm hover:bg-muted transition-colors whitespace-nowrap"
+            >
+              取消
+            </button>
+            <button
+              onClick={() => onRedispatch(ticketId)}
+              disabled={redispatchingLoading === ticketId}
+              className="inline-flex items-center gap-1 rounded-md bg-orange-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              {redispatchingLoading === ticketId ? "调度中..." : "确认重新调度"}
+            </button>
+          </>
+        ) : (
+          <button
+            onClick={() => onDispatch(ticketId)}
+            disabled={dispatching === ticketId}
+            className="inline-flex items-center gap-1 rounded-md bg-orange-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition-colors whitespace-nowrap"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            {dispatching === ticketId ? "调度中..." : "调度"}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 export default function DispatcherPage() {
   const { user, loading } = useRequireAuth("dispatcher");
   const toast = useToast();
@@ -54,7 +157,6 @@ export default function DispatcherPage() {
     if (user) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch data on auth
       fetchTickets();
-       
       fetchTechnicians();
     }
   }, [user, fetchTickets, fetchTechnicians]);
@@ -102,6 +204,8 @@ export default function DispatcherPage() {
     setErrors((e) => ({ ...e, [ticketId]: "" }));
     setDispatching(ticketId);
 
+    const assigneeName = technicians.find((c) => c.id === f.assigneeId)?.displayName || "";
+
     const res = await fetch(`/api/tickets/${ticketId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -109,12 +213,10 @@ export default function DispatcherPage() {
         status: "dispatched",
         priority: f.priority,
         assigneeId: f.assigneeId,
-        assignee: technicians.find((c) => c.id === f.assigneeId)?.displayName || "",
+        assignee: assigneeName,
         dueDate: f.dueDate,
       }),
     });
-
-    const assigneeName = technicians.find((c) => c.id === f.assigneeId)?.displayName || "";
 
     if (!res.ok) {
       const body = await res.json();
@@ -122,10 +224,17 @@ export default function DispatcherPage() {
       toast.error(body.error || "调度失败");
     } else {
       toast.success(`已指派给${assigneeName}，工单已进入维修阶段`);
+      // P1: 乐观本地更新 — 直接更新本地状态
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === ticketId
+            ? { ...t, status: "dispatched" as const, priority: f.priority, assigneeId: f.assigneeId, assignee: assigneeName, dueDate: f.dueDate }
+            : t
+        )
+      );
     }
 
     setDispatching(null);
-    fetchTickets();
   }
 
   async function handleRedispatch(ticketId: string) {
@@ -137,6 +246,8 @@ export default function DispatcherPage() {
     setErrors((e) => ({ ...e, [ticketId]: "" }));
     setRedispatchingLoading(ticketId);
 
+    const assigneeName = technicians.find((c) => c.id === f.assigneeId)?.displayName || "";
+
     const res = await fetch(`/api/tickets/${ticketId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -144,12 +255,10 @@ export default function DispatcherPage() {
         status: "dispatched",
         priority: f.priority,
         assigneeId: f.assigneeId,
-        assignee: technicians.find((c) => c.id === f.assigneeId)?.displayName || "",
+        assignee: assigneeName,
         dueDate: f.dueDate,
       }),
     });
-
-    const assigneeName = technicians.find((c) => c.id === f.assigneeId)?.displayName || "";
 
     if (!res.ok) {
       const body = await res.json();
@@ -157,12 +266,18 @@ export default function DispatcherPage() {
       toast.error(body.error || "重新调度失败");
     } else {
       toast.success(`工单已重新指派给${assigneeName}`);
+      // P1: 乐观本地更新
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === ticketId
+            ? { ...t, priority: f.priority, assigneeId: f.assigneeId, assignee: assigneeName, dueDate: f.dueDate }
+            : t
+        )
+      );
     }
 
-    setDispatching(null);
     setRedispatchingLoading(null);
     setRedispatching(null);
-    fetchTickets();
   }
 
   if (loading || !user) {
@@ -172,82 +287,6 @@ export default function DispatcherPage() {
       </div>
     );
   }
-
-  const DispatchForm = ({ ticketId, isRedispatch }: { ticketId: string; isRedispatch?: boolean }) => (
-    <>
-      {errors[ticketId] && (
-        <div className="rounded-md bg-red-50 border border-red-200 p-2 text-sm text-red-700 mb-2">
-          {errors[ticketId]}
-        </div>
-      )}
-      <div className="flex items-end gap-3">
-        <div className="flex-1">
-          <label className="block text-xs text-muted-foreground mb-1">优先级</label>
-          <select
-            value={getForm(ticketId).priority}
-            onChange={(e) => updateForm(ticketId, { priority: e.target.value as TicketPriority })}
-            className="rounded-md border border-border bg-background px-2 py-1 text-sm w-full"
-          >
-            <option value="low">低</option>
-            <option value="medium">中</option>
-            <option value="high">高</option>
-          </select>
-        </div>
-        <div className="flex-1">
-          <label className="block text-xs text-muted-foreground mb-1">指派给 *</label>
-          <select
-            value={getForm(ticketId).assigneeId}
-            onChange={(e) => updateForm(ticketId, { assigneeId: e.target.value })}
-            className="rounded-md border border-border bg-background px-2 py-1 text-sm w-full"
-          >
-            <option value="">-- 选择维修人员 --</option>
-            {technicians.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.displayName}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex-1">
-          <label className="block text-xs text-muted-foreground mb-1">到期日期</label>
-          <input
-            type="date"
-            value={getForm(ticketId).dueDate}
-            onChange={(e) => updateForm(ticketId, { dueDate: e.target.value })}
-            className="rounded-md border border-border bg-background px-2 py-1 text-sm w-full"
-          />
-        </div>
-        {isRedispatch ? (
-          <>
-            <button
-              onClick={() => setRedispatching(null)}
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm hover:bg-muted transition-colors whitespace-nowrap"
-            >
-              取消
-            </button>
-            <button
-              onClick={() => handleRedispatch(ticketId)}
-              disabled={redispatchingLoading === ticketId}
-              className="inline-flex items-center gap-1 rounded-md bg-orange-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition-colors whitespace-nowrap"
-            >
-              {redispatchingLoading === ticketId ? "调度中..." : "确认重新调度"}
-            </button>
-          </>
-        ) : (
-          <button
-            onClick={() => handleDispatch(ticketId)}
-            disabled={dispatching === ticketId}
-            className="inline-flex items-center gap-1 rounded-md bg-orange-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition-colors whitespace-nowrap"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-            </svg>
-            {dispatching === ticketId ? "调度中..." : "调度"}
-          </button>
-        )}
-      </div>
-    </>
-  );
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -295,7 +334,20 @@ export default function DispatcherPage() {
                 <TicketCard
                   key={ticket.id}
                   ticket={ticket}
-                  actions={<DispatchForm ticketId={ticket.id} />}
+                  actions={
+                    <DispatchForm
+                      ticketId={ticket.id}
+                      formData={getForm(ticket.id)}
+                      errors={errors}
+                      technicians={technicians}
+                      onUpdateForm={updateForm}
+                      onDispatch={handleDispatch}
+                      onRedispatch={handleRedispatch}
+                      onCancelRedispatch={() => setRedispatching(null)}
+                      dispatching={dispatching}
+                      redispatchingLoading={redispatchingLoading}
+                    />
+                  }
                 />
               ))}
             </div>
@@ -318,7 +370,19 @@ export default function DispatcherPage() {
                   ticket={ticket}
                   actions={
                     redispatching === ticket.id ? (
-                      <DispatchForm ticketId={ticket.id} isRedispatch />
+                      <DispatchForm
+                        ticketId={ticket.id}
+                        isRedispatch
+                        formData={getForm(ticket.id)}
+                        errors={errors}
+                        technicians={technicians}
+                        onUpdateForm={updateForm}
+                        onDispatch={handleDispatch}
+                        onRedispatch={handleRedispatch}
+                        onCancelRedispatch={() => setRedispatching(null)}
+                        dispatching={dispatching}
+                        redispatchingLoading={redispatchingLoading}
+                      />
                     ) : (
                       <button
                         onClick={() => setRedispatching(ticket.id)}

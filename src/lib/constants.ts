@@ -15,4 +15,5 @@ export {
   PRIORITY_OPTIONS,
   PROBLEM_TYPE_LABELS,
   FEEDBACK_STATS_COLORS,
+  VALID_TRANSITIONS,
 } from "./ticket-constants";

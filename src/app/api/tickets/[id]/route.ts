@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTickets, updateTicket } from "@/lib/ticket-data";
 import { getSessionUser } from "@/lib/auth-utils";
-import type { TicketStatus, UserRole } from "@/lib/types";
+import { VALID_TRANSITIONS } from "@/lib/ticket-constants";
 
 export async function GET(
   request: NextRequest,
@@ -29,33 +29,6 @@ export async function GET(
   return NextResponse.json(ticket);
 }
 
-const VALID_TRANSITIONS: Partial<
-  Record<UserRole, Partial<Record<TicketStatus, TicketStatus[]>>>
-> = {
-  dispatcher: {
-    submitted: ["dispatched"],
-    dispatched: [],
-    doing: [],
-    waiting_feedback: [],
-    completed: [],
-    cancelled: [],
-  },
-  technician: {
-    submitted: [],
-    dispatched: ["doing"],
-    doing: ["waiting_feedback", "dispatched"],
-    waiting_feedback: [],
-    completed: [],
-  },
-  resident: {
-    submitted: ["cancelled"],
-    dispatched: [],
-    doing: [],
-    waiting_feedback: ["completed", "doing"],
-    completed: [],
-  },
-} as const;
-
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -73,7 +46,7 @@ export async function PATCH(
     return NextResponse.json({ error: "工单不存在" }, { status: 404 });
   }
 
-  // If trying to change status, enforce rules
+  // If trying to change status, enforce rules from centralized VALID_TRANSITIONS
   if (body.status && body.status !== ticket.status) {
     const roleTransitions = VALID_TRANSITIONS[user.role];
     if (!roleTransitions) {

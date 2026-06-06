@@ -31,8 +31,8 @@ describe("Module 3 — Ticket Center", () => {
     render(<ToastProvider><Page /></ToastProvider>);
     await waitFor(() => {
       expect(screen.getByText("工单中心")).toBeInTheDocument();
-      expect(screen.getByText("调度中心")).toBeInTheDocument();
-      expect(screen.getByText("技师门户")).toBeInTheDocument();
+      expect(screen.getByText("调度员")).toBeInTheDocument();
+      expect(screen.getByText("维修人员")).toBeInTheDocument();
     });
   });
 

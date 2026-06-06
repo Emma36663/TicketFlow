@@ -1,4 +1,3 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { writeFileSync, unlinkSync, existsSync, readFileSync } from "fs";
 import { join } from "path";
 import type { User } from "@/lib/types";

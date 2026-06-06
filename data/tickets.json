@@ -95,5 +95,26 @@
     "status": "submitted",
     "createdAt": "2026-06-05T07:38:01.760Z",
     "updatedAt": "2026-06-05T07:38:01.760Z"
+  },
+  {
+    "title": "水管/漏水 - 123",
+    "description": "123",
+    "submitter": "张三(住户)",
+    "submitterId": "1",
+    "priority": "medium",
+    "assignee": "赵六(维修人员)",
+    "assigneeId": "4",
+    "dueDate": "2026-06-07",
+    "materialCost": 123,
+    "laborCost": 123,
+    "paymentStatus": "paid",
+    "room": "123",
+    "phone": "123",
+    "problemType": "water",
+    "id": "1780723886253_q21me1c",
+    "status": "completed",
+    "createdAt": "2026-06-06T05:31:26.253Z",
+    "updatedAt": "2026-06-06T05:34:00.535Z",
+    "satisfied": true
   }
 ]

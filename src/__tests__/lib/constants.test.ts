@@ -1,4 +1,3 @@
-import { describe, it, expect } from "vitest";
 import { STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS } from "@/lib/constants";
 
 describe("constants", () => {

@@ -1,4 +1,3 @@
-import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { TicketCard } from "@/components/ticket-card";
 import type { Ticket } from "@/lib/types";

@@ -1,4 +1,3 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { writeFileSync, unlinkSync, existsSync } from "fs";
 import { join } from "path";
 import type { Ticket } from "@/lib/types";

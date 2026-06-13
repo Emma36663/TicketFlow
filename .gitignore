@@ -39,4 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-deploy/ticketflow-deploy.tar.gz
+data/app.db
+data/app.db-shm
+data/app.db-wal

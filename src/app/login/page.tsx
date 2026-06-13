@@ -99,6 +99,32 @@ export default function LoginPage() {
           </button>
         </form>
 
+        {/* 钉钉登录 */}
+        <div className="mt-4">
+          <div className="relative mb-3">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-background px-2 text-muted-foreground">
+                其他登录方式
+              </span>
+            </div>
+          </div>
+          <a
+            href="/api/auth/dingtalk?devCode=demo001"
+            className="flex items-center justify-center gap-2 rounded-md border border-[#1677FF]/30 bg-[#1677FF] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1677FF]/90 transition-colors"
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.49 7.12l-4.49 4.49-4.49-4.49 1.06-1.06 3.43 3.43 3.43-3.43 1.06 1.06z"/>
+            </svg>
+            钉钉登录
+          </a>
+          <p className="mt-1 text-center text-[11px] text-muted-foreground">
+            开发模式 · demo001（张三）/ demo002（李四）
+          </p>
+        </div>
+
         <p className="mt-4 text-center text-sm text-muted-foreground">
           还没有账号？
           <Link href="/register" className="text-primary hover:underline ml-1">

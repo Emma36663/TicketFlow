@@ -1,6 +1,28 @@
 import { getDb } from "./db";
 import type { User } from "./types";
 
+function rowToUser(row: Record<string, unknown>): User {
+  return {
+    id: row.id as string,
+    username: row.username as string,
+    password: row.password as string,
+    role: row.role as User["role"],
+    displayName: (row.displayName || row.display_name) as string,
+    room: (row.room as string) || undefined,
+    phone: (row.phone as string) || undefined,
+    address: (row.address as string) || undefined,
+    dingtalkId: (row.dingtalk_id as string) || undefined,
+    dingtalkName: (row.dingtalk_name as string) || undefined,
+  };
+}
+
+export function findByDingtalkId(dingtalkId: string): User | undefined {
+  const row = getDb()
+    .prepare("SELECT * FROM users WHERE dingtalk_id = ?")
+    .get(dingtalkId) as Record<string, unknown> | undefined;
+  return row ? rowToUser(row) : undefined;
+}
+
 export function getUsers(): User[] {
   const rows = getDb().prepare("SELECT * FROM users").all() as Record<string, unknown>[];
   return rows.map(rowToUser);
@@ -37,7 +59,6 @@ export function createUser(data: {
   displayName: string;
   phone?: string;
 }): User | null {
-  // Check duplicate username
   const existing = getDb()
     .prepare("SELECT id FROM users WHERE username = ?")
     .get(data.username);
@@ -68,17 +89,4 @@ export function updateUser(
     .run(merged.displayName, merged.phone || "", merged.room || "", merged.address || "", id);
 
   return getUserById(id);
-}
-
-function rowToUser(row: Record<string, unknown>): User {
-  return {
-    id: row.id as string,
-    username: row.username as string,
-    password: row.password as string,
-    role: row.role as User["role"],
-    displayName: row.displayName as string,
-    room: (row.room as string) || undefined,
-    phone: (row.phone as string) || undefined,
-    address: (row.address as string) || undefined,
-  };
 }

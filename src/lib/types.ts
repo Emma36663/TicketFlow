@@ -26,6 +26,8 @@ export interface User {
   room?: string;
   phone?: string;
   address?: string;
+  dingtalkId?: string;
+  dingtalkName?: string;
 }
 
 // ── Ticket Types ──────────────────────────────────────────

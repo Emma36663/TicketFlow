@@ -93,3 +93,32 @@ export async function updateUser(
 
   return getUserById(id);
 }
+
+// ── Dingtalk integration ─────────────────────────────────
+
+export async function findByDingtalkId(dingtalkId: string): Promise<User | undefined> {
+  const pool = await getPool();
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    "SELECT * FROM users WHERE dingtalk_id = ?",
+    [dingtalkId]
+  );
+  return rows.length > 0 ? rowToUser(rows[0] as Record<string, unknown>) : undefined;
+}
+
+export async function createDingtalkUser(data: {
+  dingtalkId: string;
+  dingtalkName: string;
+  displayName: string;
+  role: User["role"];
+}): Promise<User> {
+  const pool = await getPool();
+  const id = `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  const username = `dingtalk_${data.dingtalkId.slice(0, 8)}`;
+
+  await pool.execute(
+    "INSERT INTO users (id, username, password, role, displayName, dingtalk_id, dingtalk_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [id, username, "", data.role, data.displayName, data.dingtalkId, data.dingtalkName]
+  );
+
+  return (await getUserById(id))!;
+}

@@ -1,0 +1,40 @@
+edition: 3.0.0
+name: ticketflow-demo
+access: default
+
+vars:
+  region: cn-hangzhou
+  serviceName: ticketflow
+
+resources:
+  ticketflow-app:
+    component: fc3
+    props:
+      region: ${vars.region}
+      description: TicketFlow 物业管理平台
+      runtime: custom-nodejs20
+      memorySize: 1024
+      timeout: 60
+      cpu: 1
+      diskSize: 512
+      instanceConcurrency: 10
+      internetAccess: true
+      layers:
+        - acs:fc:${vars.region}:official:layers/Nodejs20/versions/1
+      code: ./
+      bootstrap: |
+        #!/bin/bash
+        node server.js
+      triggers:
+        - type: http
+          name: httpTrigger
+          qualifier: LATEST
+          config:
+            authType: anonymous
+            methods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - HEAD

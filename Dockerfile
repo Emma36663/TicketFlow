@@ -1,28 +1,37 @@
-# 依赖层
-FROM node:20-slim AS deps
+# Stage 1: Build
+FROM node:20-alpine AS builder
+
+RUN apk add --no-cache build-essential python3
+
 WORKDIR /app
+
 COPY package.json package-lock.json ./
+
 RUN npm ci
 
-# 构建层
-FROM node:20-slim AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+
 RUN npm run build
 
-# 运行层
-FROM node:20-slim AS runner
+# Stage 2: Production
+FROM node:20-alpine AS runner
+
+RUN apk add --no-cache build-essential python3
+
 WORKDIR /app
+
 ENV NODE_ENV=production
-ENV HOSTNAME=0.0.0.0
 
-# 创建数据持久化目录
-RUN mkdir -p /app/data
+COPY --from=builder /app/package.json /app/package-lock.json ./
 
-COPY --from=builder /app/public ./public
+RUN npm ci --omit=dev && npm cache clean --force
+
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
+
+RUN mkdir -p /app/data
 
 EXPOSE 3000
+
 CMD ["node", "server.js"]

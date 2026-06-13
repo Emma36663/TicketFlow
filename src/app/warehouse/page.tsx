@@ -23,7 +23,7 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 export default function WarehousePage() {
-  const { user, loading } = useRequireAuth("warehouse_manager");
+  const { user, loading } = useRequireAuth(["warehouse_manager", "property_manager"]);
   const toast = useToast();
 
   const [materials, setMaterials] = useState<Material[]>([]);

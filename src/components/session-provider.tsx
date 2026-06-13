@@ -33,7 +33,7 @@ export function useSession() {
   return useContext(SessionContext);
 }
 
-export function useRequireAuth(requiredRole?: UserRole) {
+export function useRequireAuth(requiredRole?: UserRole | UserRole[]) {
   const { user, loading } = useSession();
   const router = useRouter();
 
@@ -43,8 +43,13 @@ export function useRequireAuth(requiredRole?: UserRole) {
       router.replace("/login");
       return;
     }
-    if (requiredRole && user.role !== requiredRole) {
-      router.replace(ROLE_ROUTES[user.role] || "/");
+    if (requiredRole) {
+      const allowed = Array.isArray(requiredRole)
+        ? requiredRole
+        : [requiredRole];
+      if (!allowed.includes(user.role)) {
+        router.replace(ROLE_ROUTES[user.role] || "/");
+      }
     }
   }, [user, loading, requiredRole, router]);
 

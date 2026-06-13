@@ -1,0 +1,13 @@
+node_modules
+.git
+.next
+data/ticketflow.db
+data/ticketflow.db-wal
+data/ticketflow.db-shm
+.env
+.env.local
+.env.production
+*.md
+docs
+coverage
+.vercel

@@ -1,11 +1,7 @@
-import { writeFileSync, unlinkSync, existsSync } from "fs";
-import { join } from "path";
+import { vi } from "vitest";
 import type { Ticket } from "@/lib/types";
 
-const DATA_DIR = join(process.cwd(), "data");
-const DATA_FILE = join(DATA_DIR, "tickets.json");
-
-let backup: string | null = null;
+let ticketData: typeof import("@/lib/ticket-data") | null = null;
 
 function makeDraft(overrides: Partial<Ticket> = {}): Omit<Ticket, "id" | "status" | "createdAt" | "updatedAt"> {
   return {
@@ -24,26 +20,22 @@ function makeDraft(overrides: Partial<Ticket> = {}): Omit<Ticket, "id" | "status
   };
 }
 
-beforeEach(() => {
-  if (existsSync(DATA_FILE)) {
-    backup = require("fs").readFileSync(DATA_FILE, "utf-8");
-  }
-  writeFileSync(DATA_FILE, "[]", "utf-8");
+beforeEach(async () => {
+  process.env.TEST_DB_PATH = ":memory:";
+  vi.resetModules();
+  ticketData = await import("@/lib/ticket-data");
 });
 
-afterEach(() => {
-  if (backup !== null) {
-    writeFileSync(DATA_FILE, backup, "utf-8");
-  } else if (existsSync(DATA_FILE)) {
-    unlinkSync(DATA_FILE);
-  }
+afterEach(async () => {
+  const { closeDb } = await import("@/lib/db");
+  closeDb();
+  delete process.env.TEST_DB_PATH;
 });
 
 describe("ticket-data", () => {
   describe("createTicket", () => {
-    it("creates a ticket with submitted status", async () => {
-      const { createTicket } = await import("@/lib/ticket-data");
-      const ticket = createTicket(makeDraft({ priority: "high" }));
+    it("creates a ticket with submitted status", () => {
+      const ticket = ticketData!.createTicket(makeDraft({ priority: "high" }));
       expect(ticket.status).toBe("submitted");
       expect(ticket.title).toBe("test ticket");
       expect(ticket.priority).toBe("high");
@@ -52,16 +44,14 @@ describe("ticket-data", () => {
       expect(ticket.updatedAt).toBeTruthy();
     });
 
-    it("auto-generates unique id for each ticket", async () => {
-      const { createTicket } = await import("@/lib/ticket-data");
-      const t1 = createTicket(makeDraft({ title: "a" }));
-      const t2 = createTicket(makeDraft({ title: "b" }));
+    it("auto-generates unique id for each ticket", () => {
+      const t1 = ticketData!.createTicket(makeDraft({ title: "a" }));
+      const t2 = ticketData!.createTicket(makeDraft({ title: "b" }));
       expect(t1.id).not.toBe(t2.id);
     });
 
-    it("sets default costs to 0 and payment to unpaid", async () => {
-      const { createTicket } = await import("@/lib/ticket-data");
-      const ticket = createTicket(makeDraft());
+    it("sets default costs to 0 and payment to unpaid", () => {
+      const ticket = ticketData!.createTicket(makeDraft());
       expect(ticket.materialCost).toBe(0);
       expect(ticket.laborCost).toBe(0);
       expect(ticket.paymentStatus).toBe("unpaid");
@@ -69,32 +59,29 @@ describe("ticket-data", () => {
   });
 
   describe("getTickets", () => {
-    it("returns all tickets", async () => {
-      const { createTicket, getTickets } = await import("@/lib/ticket-data");
-      createTicket(makeDraft({ title: "a" }));
-      createTicket(makeDraft({ title: "b" }));
-      expect(getTickets()).toHaveLength(2);
+    it("returns all tickets", () => {
+      const before = ticketData!.getTickets().length;
+      ticketData!.createTicket(makeDraft({ title: "a" }));
+      ticketData!.createTicket(makeDraft({ title: "b" }));
+      expect(ticketData!.getTickets()).toHaveLength(before + 2);
     });
   });
 
   describe("getTicketById", () => {
-    it("returns ticket by id", async () => {
-      const { createTicket, getTicketById } = await import("@/lib/ticket-data");
-      const created = createTicket(makeDraft({ title: "find me" }));
-      expect(getTicketById(created.id)?.title).toBe("find me");
+    it("returns ticket by id", () => {
+      const created = ticketData!.createTicket(makeDraft({ title: "find me" }));
+      expect(ticketData!.getTicketById(created.id)?.title).toBe("find me");
     });
 
-    it("returns undefined for non-existent id", async () => {
-      const { getTicketById } = await import("@/lib/ticket-data");
-      expect(getTicketById("nonexistent")).toBeUndefined();
+    it("returns undefined for non-existent id", () => {
+      expect(ticketData!.getTicketById("nonexistent")).toBeUndefined();
     });
   });
 
   describe("updateTicket", () => {
-    it("updates ticket fields and sets updatedAt", async () => {
-      const { createTicket, updateTicket } = await import("@/lib/ticket-data");
-      const created = createTicket(makeDraft({ title: "original" }));
-      const updated = updateTicket(created.id, {
+    it("updates ticket fields and sets updatedAt", () => {
+      const created = ticketData!.createTicket(makeDraft({ title: "original" }));
+      const updated = ticketData!.updateTicket(created.id, {
         status: "doing" as const,
         assignee: "worker",
       });
@@ -105,9 +92,8 @@ describe("ticket-data", () => {
       expect(updated?.createdAt).toBe(created.createdAt);
     });
 
-    it("returns undefined for non-existent id", async () => {
-      const { updateTicket } = await import("@/lib/ticket-data");
-      expect(updateTicket("nonexistent", { title: "nope" })).toBeUndefined();
+    it("returns undefined for non-existent id", () => {
+      expect(ticketData!.updateTicket("nonexistent", { title: "nope" })).toBeUndefined();
     });
   });
 });

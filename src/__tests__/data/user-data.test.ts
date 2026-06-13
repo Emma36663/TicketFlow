@@ -1,92 +1,67 @@
-import { writeFileSync, unlinkSync, existsSync, readFileSync } from "fs";
-import { join } from "path";
-import type { User } from "@/lib/types";
+import { vi } from "vitest";
 
-const DATA_DIR = join(process.cwd(), "data");
-const USER_FILE = join(DATA_DIR, "users.json");
+let userData: typeof import("@/lib/user-data") | null = null;
 
-let backup: string | null = null;
-
-beforeEach(() => {
-  if (existsSync(USER_FILE)) {
-    backup = readFileSync(USER_FILE, "utf-8");
-  }
-  writeFileSync(USER_FILE, "[]", "utf-8");
+beforeEach(async () => {
+  process.env.TEST_DB_PATH = ":memory:";
+  vi.resetModules();
+  userData = await import("@/lib/user-data");
 });
 
-afterEach(() => {
-  if (backup !== null) {
-    writeFileSync(USER_FILE, backup, "utf-8");
-  } else if (existsSync(USER_FILE)) {
-    unlinkSync(USER_FILE);
-  }
+afterEach(async () => {
+  const { closeDb } = await import("@/lib/db");
+  closeDb();
+  delete process.env.TEST_DB_PATH;
 });
 
 describe("user-data", () => {
   describe("getUsers", () => {
-    it("returns users array", async () => {
-      const { getUsers } = await import("@/lib/user-data");
-      const users = getUsers();
+    it("returns users array", () => {
+      const users = userData!.getUsers();
       expect(Array.isArray(users)).toBe(true);
     });
   });
 
   describe("authenticate", () => {
-    it("returns null for invalid credentials", async () => {
-      // with empty users file, no credentials work
-      const { authenticate } = await import("@/lib/user-data");
-      const result = authenticate("nobody", "wrong");
+    it("returns null for invalid credentials", () => {
+      // with empty users, no credentials work
+      const result = userData!.authenticate("nobody", "wrong");
       expect(result).toBeNull();
     });
 
-    it("returns user for valid credentials", async () => {
+    it("returns user for valid credentials", () => {
       // seed a user for auth test
-      const seed: User[] = [
-        { id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" },
-      ];
-      writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
+      userData!.createUser({ username: "testuser", password: "pass123", role: "resident", displayName: "测试" });
 
-      const { authenticate } = await import("@/lib/user-data");
-      const result = authenticate("testuser", "pass123");
+      const result = userData!.authenticate("testuser", "pass123");
       expect(result).not.toBeNull();
       expect(result?.username).toBe("testuser");
       expect(result?.displayName).toBe("测试");
     });
 
-    it("returns null for wrong password", async () => {
-      const seed: User[] = [
-        { id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" },
-      ];
-      writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
+    it("returns null for wrong password", () => {
+      userData!.createUser({ username: "testuser", password: "pass123", role: "resident", displayName: "测试" });
 
-      const { authenticate } = await import("@/lib/user-data");
-      expect(authenticate("testuser", "wrongpass")).toBeNull();
+      expect(userData!.authenticate("testuser", "wrongpass")).toBeNull();
     });
 
-    it("returns null for wrong username", async () => {
-      const seed: User[] = [
-        { id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" },
-      ];
-      writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
+    it("returns null for wrong username", () => {
+      userData!.createUser({ username: "testuser", password: "pass123", role: "resident", displayName: "测试" });
 
-      const { authenticate } = await import("@/lib/user-data");
-      expect(authenticate("wronguser", "pass123")).toBeNull();
+      expect(userData!.authenticate("wronguser", "pass123")).toBeNull();
     });
   });
 
   describe("getUsersByRole", () => {
-    it("filters users by role", async () => {
-      const seed: User[] = [
-        { id: "1", username: "a", password: "1", role: "resident", displayName: "A" },
-        { id: "2", username: "b", password: "1", role: "dispatcher", displayName: "B" },
-        { id: "3", username: "c", password: "1", role: "technician", displayName: "C" },
-      ];
-      writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
+    it("filters users by role", () => {
+      const before = userData!.getUsersByRole("technician").length;
+      userData!.createUser({ username: "a", password: "1", role: "resident", displayName: "A" });
+      userData!.createUser({ username: "b", password: "1", role: "dispatcher", displayName: "B" });
+      userData!.createUser({ username: "c", password: "1", role: "technician", displayName: "C" });
 
-      const { getUsersByRole } = await import("@/lib/user-data");
-      const technicians = getUsersByRole("technician");
-      expect(technicians).toHaveLength(1);
-      expect(technicians[0].username).toBe("c");
+      const technicians = userData!.getUsersByRole("technician");
+      expect(technicians).toHaveLength(before + 1);
+      expect(technicians.some((t) => t.username === "c")).toBe(true);
     });
   });
 });

@@ -1,29 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserById } from "@/lib/user-data";
+import { getDb } from "@/lib/db";
 import type { User } from "@/lib/types";
 
 // ── Session Management ──────────────────────────────────────
 
-/**
- * In-memory session store: sessionToken → userId
- * Uses globalThis to survive Turbopack module isolation across API routes.
- */
-declare global {
-   
-  var __sessionStore: Map<string, string> | undefined;
-}
-
-function getSessionStore(): Map<string, string> {
-  if (!globalThis.__sessionStore) {
-    globalThis.__sessionStore = new Map();
-  }
-  return globalThis.__sessionStore;
-}
-
 /** Generate a cryptographically random session token */
 export function createSession(userId: string): string {
   const token = crypto.randomUUID();
-  getSessionStore().set(token, userId);
+  getDb()
+    .prepare("INSERT INTO sessions (token, userId, createdAt) VALUES (?, ?, ?)")
+    .run(token, userId, new Date().toISOString());
   return token;
 }
 
@@ -32,15 +19,17 @@ export function getSessionUser(request: NextRequest): User | null {
   const token = request.cookies.get("tf_session")?.value;
   if (!token) return null;
 
-  const userId = getSessionStore().get(token);
-  if (!userId) return null;
+  const row = getDb()
+    .prepare("SELECT userId FROM sessions WHERE token = ?")
+    .get(token) as { userId: string } | undefined;
+  if (!row) return null;
 
-  return getUserById(userId) ?? null;
+  return getUserById(row.userId) ?? null;
 }
 
 /** Destroy a session token */
 export function destroySession(token: string): void {
-  getSessionStore().delete(token);
+  getDb().prepare("DELETE FROM sessions WHERE token = ?").run(token);
 }
 
 // ── Cookie Helpers ──────────────────────────────────────────

@@ -12,6 +12,7 @@ import { STATUS_LABELS, ROLE_LABELS, ROLE_ROUTES } from "@/lib/constants";
 import type { Ticket } from "@/lib/types";
 
 const NAV_DESC: Record<string, string> = {
+  propertyManager: "管理工单、查看报表、统筹物业运营",
   dispatchCenter: "分配技师、设置优先级",
   technicianPortal: "查看任务、更新进度",
   warehouse: "材料出入库、费用传递",
@@ -66,6 +67,7 @@ export default function TicketCenterPage() {
   // P2: NAV_LINKS 从 ROLE_ROUTES 动态生成
   const navLinks = useMemo(() => {
     const links = [
+      { role: "property_manager" as const, key: "propertyManager" },
       { role: "dispatcher" as const, key: "dispatchCenter" },
       { role: "technician" as const, key: "technicianPortal" },
       { role: "warehouse_manager" as const, key: "warehouse" },

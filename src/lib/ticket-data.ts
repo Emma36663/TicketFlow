@@ -1,88 +1,144 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
-import { join } from "path";
-import type { Ticket } from "./types";
+import { getDb } from "./db";
+import type { Ticket, Attachment } from "./types";
 
-const DATA_DIR = join(process.cwd(), "data");
-const DATA_FILE = join(DATA_DIR, "tickets.json");
-
-function ensureDataFile(): void {
-  if (!existsSync(DATA_DIR)) {
-    mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!existsSync(DATA_FILE)) {
-    const seed: Ticket[] = [
-      {
-        id: "1",
-        title: "会议室投影仪坏了",
-        description: "B3 会议室投影仪无法正常开机，需要维修或更换。",
-        status: "submitted",
-        priority: "medium",
-        assignee: "",
-        assigneeId: "",
-        submitter: "张三(住户)",
-        submitterId: "1",
-        dueDate: "",
-        createdAt: "2026-05-23T10:00:00.000Z",
-        updatedAt: "2026-05-23T10:00:00.000Z",
-        materialCost: 0,
-        laborCost: 0,
-        paymentStatus: "unpaid",
-      },
-      {
-        id: "2",
-        title: "VPN 连接超时",
-        description: "远程办公时 VPN 频繁断连，影响正常工作。",
-        status: "dispatched",
-        priority: "high",
-        assignee: "赵六(维修人员)",
-        assigneeId: "4",
-        submitter: "张三(住户)",
-        submitterId: "1",
-        dueDate: "2026-05-25",
-        createdAt: "2026-05-22T09:00:00.000Z",
-        updatedAt: "2026-05-22T11:00:00.000Z",
-        materialCost: 0,
-        laborCost: 0,
-        paymentStatus: "unpaid",
-      },
-    ];
-    writeFileSync(DATA_FILE, JSON.stringify(seed, null, 2), "utf-8");
-  }
+function rowToTicket(row: Record<string, unknown>): Ticket {
+  const satisfied = row.satisfied as number | null;
+  return {
+    id: row.id as string,
+    title: row.title as string,
+    description: (row.description as string) || "",
+    status: row.status as Ticket["status"],
+    priority: row.priority as Ticket["priority"],
+    assignee: (row.assignee as string) || "",
+    assigneeId: (row.assigneeId as string) || "",
+    submitter: row.submitter as string,
+    submitterId: row.submitterId as string,
+    dueDate: (row.dueDate as string) || "",
+    createdAt: row.createdAt as string,
+    updatedAt: row.updatedAt as string,
+    materialCost: (row.materialCost as number) || 0,
+    laborCost: (row.laborCost as number) || 0,
+    paymentStatus: row.paymentStatus as Ticket["paymentStatus"],
+    satisfied: satisfied === null ? undefined : satisfied === 1,
+    feedback: (row.feedback as string) || undefined,
+    returnReason: (row.returnReason as string) || undefined,
+    room: (row.room as string) || undefined,
+    phone: (row.phone as string) || undefined,
+    problemType: (row.problemType as string) || undefined,
+    address: (row.address as string) || undefined,
+    attachments: row.attachments ? (JSON.parse(row.attachments as string) as Attachment[]) : undefined,
+    beforePhoto: (row.beforePhoto as string) || undefined,
+    afterPhoto: (row.afterPhoto as string) || undefined,
+  };
 }
 
 export function getTickets(): Ticket[] {
-  ensureDataFile();
-  const raw = readFileSync(DATA_FILE, "utf-8");
-  return JSON.parse(raw);
+  const rows = getDb().prepare("SELECT * FROM tickets").all() as Record<string, unknown>[];
+  return rows.map(rowToTicket);
 }
 
 export function getTicketById(id: string): Ticket | undefined {
-  return getTickets().find((t) => t.id === id);
+  const row = getDb()
+    .prepare("SELECT * FROM tickets WHERE id = ?")
+    .get(id) as Record<string, unknown> | undefined;
+  return row ? rowToTicket(row) : undefined;
 }
 
-export function createTicket(data: Omit<Ticket, "id" | "status" | "createdAt" | "updatedAt">): Ticket {
-  const tickets = getTickets();
+export function createTicket(
+  data: Omit<Ticket, "id" | "status" | "createdAt" | "updatedAt">
+): Ticket {
   const now = new Date().toISOString();
-  const ticket: Ticket = {
-    ...data,
-    id: `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-    status: "submitted",
-    createdAt: now,
-    updatedAt: now,
-    materialCost: data.materialCost ?? 0,
-    laborCost: data.laborCost ?? 0,
-    paymentStatus: data.paymentStatus ?? "unpaid",
-  };
-  tickets.push(ticket);
-  writeFileSync(DATA_FILE, JSON.stringify(tickets, null, 2), "utf-8");
-  return ticket;
+  const id = `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+  getDb()
+    .prepare(
+      `INSERT INTO tickets (id, title, description, status, priority, assignee, assigneeId,
+        submitter, submitterId, dueDate, createdAt, updatedAt,
+        materialCost, laborCost, paymentStatus,
+        satisfied, feedback, returnReason, room, phone, problemType, address,
+        attachments, beforePhoto, afterPhoto)
+       VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?,
+           ?, ?, ?,
+           ?, ?, ?, ?, ?, ?, ?,
+           ?, ?, ?)`
+    )
+    .run(
+      id,
+      data.title,
+      data.description ?? "",
+      data.priority,
+      data.assignee ?? "",
+      data.assigneeId ?? "",
+      data.submitter,
+      data.submitterId,
+      data.dueDate ?? "",
+      now,
+      now,
+      data.materialCost ?? 0,
+      data.laborCost ?? 0,
+      data.paymentStatus ?? "unpaid",
+      data.satisfied === undefined ? null : data.satisfied ? 1 : 0,
+      data.feedback ?? null,
+      data.returnReason ?? null,
+      data.room ?? null,
+      data.phone ?? null,
+      data.problemType ?? null,
+      data.address ?? null,
+      data.attachments ? JSON.stringify(data.attachments) : null,
+      data.beforePhoto ?? null,
+      data.afterPhoto ?? null,
+    );
+
+  return getTicketById(id)!;
 }
 
-export function updateTicket(id: string, patch: Partial<Ticket>): Ticket | undefined {
-  const tickets = getTickets();
-  const idx = tickets.findIndex((t) => t.id === id);
-  if (idx === -1) return undefined;
-  tickets[idx] = { ...tickets[idx], ...patch, updatedAt: new Date().toISOString() };
-  writeFileSync(DATA_FILE, JSON.stringify(tickets, null, 2), "utf-8");
-  return tickets[idx];
+export function updateTicket(
+  id: string,
+  patch: Partial<Ticket>
+): Ticket | undefined {
+  // Read existing record
+  const existing = getTicketById(id);
+  if (!existing) return undefined;
+
+  const merged = { ...existing, ...patch, updatedAt: new Date().toISOString() };
+
+  getDb()
+    .prepare(
+      `UPDATE tickets SET title = ?, description = ?, status = ?, priority = ?,
+        assignee = ?, assigneeId = ?, submitter = ?, submitterId = ?,
+        dueDate = ?, updatedAt = ?,
+        materialCost = ?, laborCost = ?, paymentStatus = ?,
+        satisfied = ?, feedback = ?, returnReason = ?,
+        room = ?, phone = ?, problemType = ?, address = ?,
+        attachments = ?, beforePhoto = ?, afterPhoto = ?
+       WHERE id = ?`
+    )
+    .run(
+      merged.title,
+      merged.description ?? "",
+      merged.status,
+      merged.priority,
+      merged.assignee ?? "",
+      merged.assigneeId ?? "",
+      merged.submitter,
+      merged.submitterId,
+      merged.dueDate ?? "",
+      merged.updatedAt,
+      merged.materialCost ?? 0,
+      merged.laborCost ?? 0,
+      merged.paymentStatus,
+      merged.satisfied === undefined ? null : merged.satisfied ? 1 : 0,
+      merged.feedback ?? null,
+      merged.returnReason ?? null,
+      merged.room ?? null,
+      merged.phone ?? null,
+      merged.problemType ?? null,
+      merged.address ?? null,
+      merged.attachments ? JSON.stringify(merged.attachments) : null,
+      merged.beforePhoto ?? null,
+      merged.afterPhoto ?? null,
+      id,
+    );
+
+  return getTicketById(id);
 }

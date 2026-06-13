@@ -2,10 +2,29 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { ArrowRight, ArrowRightCircle } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 import { useToast } from "@/components/toast";
 import { STATUS_LABELS, STATUS_COLORS } from "@/lib/ticket-constants";
 import type { Ticket } from "@/lib/types";
+
+const WORKFLOW_NAV = [
+  {
+    href: "/ticket-center",
+    label: "工单中心",
+    desc: "查看与管理所有维修工单",
+  },
+  {
+    href: "/asset-management",
+    label: "资产管理",
+    desc: "管理物业设备与资产信息",
+  },
+  {
+    href: "/warehouse",
+    label: "仓库管理",
+    desc: "查看维修材料与出入库记录",
+  },
+];
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("zh-CN", {
@@ -212,7 +231,7 @@ export default function PropertyManagerPage() {
                   仓库管理
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  管理维修材料与出入库记录
+                  查看维修材料与出入库记录
                 </p>
                 <p className="text-sm text-primary mt-3">前往 →</p>
               </Link>
@@ -228,6 +247,35 @@ export default function PropertyManagerPage() {
                 </p>
                 <p className="text-sm text-primary mt-3">前往 →</p>
               </Link>
+            </div>
+          </div>
+
+          {/* 工作流导航 */}
+          <div className="mt-10">
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <ArrowRightCircle className="w-5 h-5" />
+              工作流导航
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {WORKFLOW_NAV.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="rounded-lg border border-border bg-card p-4 hover:border-primary/50 hover:shadow-sm transition-all group"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium group-hover:text-primary transition-colors">
+                        {link.label}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {link.desc}
+                      </p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
         </div>

@@ -1,139 +1,166 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
-import { join } from "path";
+import { getDb } from "./db";
 import type { Material, MaterialRecord } from "./types";
-
-const DATA_DIR = join(process.cwd(), "data");
-const MATERIAL_FILE = join(DATA_DIR, "materials.json");
-const RECORD_FILE = join(DATA_DIR, "material-records.json");
 
 // ── Material CRUD ──────────────────────────────────────────
 
-function ensureMaterialFile(): void {
-  if (!existsSync(DATA_DIR)) {
-    mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!existsSync(MATERIAL_FILE)) {
-    const seed: Material[] = [
-      {
-        id: "1", name: "PPR水管 25mm", category: "pipe", unit: "米",
-        quantity: 200, unitPrice: 8, minStock: 50, location: "A-01",
-        createdAt: "2026-05-01T08:00:00.000Z", updatedAt: "2026-05-01T08:00:00.000Z",
-      },
-      {
-        id: "2", name: "铜球阀 DN20", category: "valve", unit: "个",
-        quantity: 30, unitPrice: 45, minStock: 10, location: "A-02",
-        createdAt: "2026-05-01T08:00:00.000Z", updatedAt: "2026-05-01T08:00:00.000Z",
-      },
-      {
-        id: "3", name: "BV铜芯线 2.5mm²", category: "wire", unit: "卷",
-        quantity: 15, unitPrice: 120, minStock: 5, location: "B-01",
-        createdAt: "2026-05-01T08:00:00.000Z", updatedAt: "2026-05-01T08:00:00.000Z",
-      },
-      {
-        id: "4", name: "单控开关", category: "switch", unit: "个",
-        quantity: 50, unitPrice: 12, minStock: 20, location: "B-02",
-        createdAt: "2026-05-01T08:00:00.000Z", updatedAt: "2026-05-01T08:00:00.000Z",
-      },
-      {
-        id: "5", name: "乳胶漆 白色 5L", category: "paint", unit: "桶",
-        quantity: 10, unitPrice: 85, minStock: 3, location: "C-01",
-        createdAt: "2026-05-01T08:00:00.000Z", updatedAt: "2026-05-01T08:00:00.000Z",
-      },
-      {
-        id: "6", name: "中性硅酮密封胶", category: "sealant", unit: "支",
-        quantity: 40, unitPrice: 15, minStock: 10, location: "C-02",
-        createdAt: "2026-05-01T08:00:00.000Z", updatedAt: "2026-05-01T08:00:00.000Z",
-      },
-      {
-        id: "7", name: "冲击钻头套装", category: "tool", unit: "套",
-        quantity: 5, unitPrice: 68, minStock: 2, location: "D-01",
-        createdAt: "2026-05-01T08:00:00.000Z", updatedAt: "2026-05-01T08:00:00.000Z",
-      },
-      {
-        id: "8", name: "生料带", category: "other", unit: "卷",
-        quantity: 100, unitPrice: 3, minStock: 30, location: "A-03",
-        createdAt: "2026-05-01T08:00:00.000Z", updatedAt: "2026-05-01T08:00:00.000Z",
-      },
-    ];
-    writeFileSync(MATERIAL_FILE, JSON.stringify(seed, null, 2), "utf-8");
-  }
+function rowToMaterial(row: Record<string, unknown>): Material {
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    category: row.category as Material["category"],
+    unit: row.unit as string,
+    quantity: row.quantity as number,
+    unitPrice: row.unitPrice as number,
+    minStock: row.minStock as number,
+    location: row.location as string,
+    createdAt: row.createdAt as string,
+    updatedAt: row.updatedAt as string,
+  };
+}
+
+function rowToRecord(row: Record<string, unknown>): MaterialRecord {
+  return {
+    id: row.id as string,
+    materialId: row.materialId as string,
+    materialName: row.materialName as string,
+    type: row.type as MaterialRecord["type"],
+    quantity: row.quantity as number,
+    unitPrice: row.unitPrice as number,
+    totalCost: row.totalCost as number,
+    ticketId: (row.ticketId as string) || undefined,
+    remark: row.remark as string,
+    operator: row.operator as string,
+    createdAt: row.createdAt as string,
+  };
 }
 
 export function getMaterials(): Material[] {
-  ensureMaterialFile();
-  const raw = readFileSync(MATERIAL_FILE, "utf-8");
-  return JSON.parse(raw);
+  const rows = getDb().prepare("SELECT * FROM materials").all() as Record<string, unknown>[];
+  return rows.map(rowToMaterial);
 }
 
 export function getMaterialById(id: string): Material | undefined {
-  return getMaterials().find((m) => m.id === id);
+  const row = getDb()
+    .prepare("SELECT * FROM materials WHERE id = ?")
+    .get(id) as Record<string, unknown> | undefined;
+  return row ? rowToMaterial(row) : undefined;
 }
 
-export function createMaterial(data: Omit<Material, "id" | "createdAt" | "updatedAt">): Material {
-  const materials = getMaterials();
+export function createMaterial(
+  data: Omit<Material, "id" | "createdAt" | "updatedAt">
+): Material {
   const now = new Date().toISOString();
-  const material: Material = { ...data, id: String(Date.now()), createdAt: now, updatedAt: now };
-  materials.push(material);
-  writeFileSync(MATERIAL_FILE, JSON.stringify(materials, null, 2), "utf-8");
-  return material;
+  const id = String(Date.now());
+
+  getDb()
+    .prepare(
+      `INSERT INTO materials (id, name, category, unit, quantity, unitPrice, minStock, location, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      id,
+      data.name,
+      data.category,
+      data.unit,
+      data.quantity,
+      data.unitPrice,
+      data.minStock,
+      data.location,
+      now,
+      now,
+    );
+
+  return getMaterialById(id)!;
 }
 
-export function updateMaterial(id: string, patch: Partial<Material>): Material | undefined {
-  const materials = getMaterials();
-  const idx = materials.findIndex((m) => m.id === id);
-  if (idx === -1) return undefined;
-  materials[idx] = { ...materials[idx], ...patch, updatedAt: new Date().toISOString() };
-  writeFileSync(MATERIAL_FILE, JSON.stringify(materials, null, 2), "utf-8");
-  return materials[idx];
+export function updateMaterial(
+  id: string,
+  patch: Partial<Material>
+): Material | undefined {
+  const existing = getMaterialById(id);
+  if (!existing) return undefined;
+
+  const merged = { ...existing, ...patch, updatedAt: new Date().toISOString() };
+
+  getDb()
+    .prepare(
+      `UPDATE materials SET name = ?, category = ?, unit = ?, quantity = ?,
+        unitPrice = ?, minStock = ?, location = ?, updatedAt = ?
+       WHERE id = ?`
+    )
+    .run(
+      merged.name,
+      merged.category,
+      merged.unit,
+      merged.quantity,
+      merged.unitPrice,
+      merged.minStock,
+      merged.location,
+      merged.updatedAt,
+      id,
+    );
+
+  return getMaterialById(id);
 }
 
 export function deleteMaterial(id: string): boolean {
-  const materials = getMaterials();
-  const idx = materials.findIndex((m) => m.id === id);
-  if (idx === -1) return false;
-  materials.splice(idx, 1);
-  writeFileSync(MATERIAL_FILE, JSON.stringify(materials, null, 2), "utf-8");
-  return true;
+  const result = getDb().prepare("DELETE FROM materials WHERE id = ?").run(id);
+  return result.changes > 0;
 }
 
 // ── Material Records CRUD ──────────────────────────────────
 
-function ensureRecordFile(): void {
-  if (!existsSync(DATA_DIR)) {
-    mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!existsSync(RECORD_FILE)) {
-    writeFileSync(RECORD_FILE, "[]", "utf-8");
-  }
-}
-
 export function getRecords(): MaterialRecord[] {
-  ensureRecordFile();
-  const raw = readFileSync(RECORD_FILE, "utf-8");
-  return JSON.parse(raw);
+  const rows = getDb().prepare("SELECT * FROM material_records").all() as Record<string, unknown>[];
+  return rows.map(rowToRecord);
 }
 
 export function getRecordsByMaterialId(materialId: string): MaterialRecord[] {
-  return getRecords().filter((r) => r.materialId === materialId);
+  const rows = getDb()
+    .prepare("SELECT * FROM material_records WHERE materialId = ?")
+    .all(materialId) as Record<string, unknown>[];
+  return rows.map(rowToRecord);
 }
 
-export function createRecord(data: Omit<MaterialRecord, "id" | "createdAt">): MaterialRecord {
-  const records = getRecords();
-  const record: MaterialRecord = {
-    ...data,
-    id: String(Date.now()),
-    createdAt: new Date().toISOString(),
-  };
-  records.push(record);
-  writeFileSync(RECORD_FILE, JSON.stringify(records, null, 2), "utf-8");
-  return record;
+export function createRecord(
+  data: Omit<MaterialRecord, "id" | "createdAt">
+): MaterialRecord {
+  const id = String(Date.now());
+  const createdAt = new Date().toISOString();
+
+  getDb()
+    .prepare(
+      `INSERT INTO material_records (id, materialId, materialName, type, quantity, unitPrice, totalCost, ticketId, remark, operator, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      id,
+      data.materialId,
+      data.materialName,
+      data.type,
+      data.quantity,
+      data.unitPrice,
+      data.totalCost,
+      data.ticketId ?? null,
+      data.remark,
+      data.operator,
+      createdAt,
+    );
+
+  const row = getDb()
+    .prepare("SELECT * FROM material_records WHERE id = ?")
+    .get(id) as Record<string, unknown>;
+  return rowToRecord(row);
 }
 
 /** Update material stock quantity and return updated material */
 export function adjustStock(materialId: string, delta: number): Material | undefined {
-  const material = getMaterialById(materialId);
-  if (!material) return undefined;
-  const newQty = material.quantity + delta;
-  if (newQty < 0) return undefined; // insufficient stock
-  return updateMaterial(materialId, { quantity: newQty });
+  const result = getDb()
+    .prepare(
+      "UPDATE materials SET quantity = quantity + ?, updatedAt = ? WHERE id = ? AND quantity + ? >= 0"
+    )
+    .run(delta, new Date().toISOString(), materialId, delta);
+
+  if (result.changes === 0) return undefined;
+  return getMaterialById(materialId);
 }

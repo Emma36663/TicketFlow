@@ -96,9 +96,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Step 3: Find or create local user
-    let user = findByDingtalkId(unionId);
+    let user = await findByDingtalkId(unionId);
     if (!user) {
-      user = createDingtalkUser({
+      user = await createDingtalkUser({
         dingtalkId: unionId,
         dingtalkName: nick,
         displayName: nick || `钉钉用户${unionId.slice(-6)}`,

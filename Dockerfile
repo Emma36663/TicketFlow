@@ -1,7 +1,7 @@
 # Stage 1: Build
 FROM node:20-alpine AS builder
 
-RUN apk add --no-cache build-essential python3
+RUN apk add --no-cache build-base python3
 
 WORKDIR /app
 
@@ -16,7 +16,7 @@ RUN npm run build
 # Stage 2: Production
 FROM node:20-alpine AS runner
 
-RUN apk add --no-cache build-essential python3
+RUN apk add --no-cache build-base python3
 
 WORKDIR /app
 

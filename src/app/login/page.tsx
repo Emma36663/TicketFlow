@@ -112,16 +112,16 @@ export default function LoginPage() {
             </div>
           </div>
           <a
-            href="/api/auth/dingtalk?devCode=demo001"
+            href="/login/dingtalk"
             className="flex items-center justify-center gap-2 rounded-md border border-[#1677FF]/30 bg-[#1677FF] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1677FF]/90 transition-colors"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.49 7.12l-4.49 4.49-4.49-4.49 1.06-1.06 3.43 3.43 3.43-3.43 1.06 1.06z"/>
             </svg>
-            钉钉登录
+            钉钉扫码登录
           </a>
           <p className="mt-1 text-center text-[11px] text-muted-foreground">
-            开发模式 · demo001（张三）/ demo002（李四）
+            使用手机钉钉扫描二维码登录
           </p>
         </div>
 

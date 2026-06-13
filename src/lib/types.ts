@@ -94,7 +94,11 @@ export type MaterialCategory =
   | "paint"
   | "sealant"
   | "tool"
-  | "other";
+  | "other"
+  | "lighting"
+  | "plumbing"
+  | "electrical"
+  | "consumable";
 
 export interface Material {
   id: string;

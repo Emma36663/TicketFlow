@@ -6,10 +6,10 @@ let _initialized = false;
 export function getPool(): Pool {
   if (!_pool) {
     _pool = mysql.createPool({
-      host: process.env.MYSQL_HOST || "localhost",
+      host: process.env.MYSQL_HOST || "172.17.0.15",
       port: Number(process.env.MYSQL_PORT) || 3306,
-      user: process.env.MYSQL_USER || "root",
-      password: process.env.MYSQL_PASSWORD || "",
+      user: process.env.MYSQL_USER || "work1_app",
+      password: process.env.MYSQL_PASSWORD || "Work1@2026!N",
       database: process.env.MYSQL_DATABASE || "work1",
       waitForConnections: true,
       connectionLimit: 10,

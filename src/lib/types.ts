@@ -15,6 +15,8 @@ export interface Attachment {
   name: string;
   type: string;
   size: number;
+  /** base64 data URL */
+  data?: string;
 }
 
 export interface User {

@@ -28,12 +28,19 @@ export default function ResidentPage() {
   }) {
     setFormError("");
 
-    // Attachments metadata
-    const attachments = selectedFiles.map((f) => ({
-      name: f.name,
-      type: f.type,
-      size: f.size,
-    }));
+    // Convert files to base64 data URLs
+    const attachments = await Promise.all(
+      selectedFiles.map(
+        (f) =>
+          new Promise<{ name: string; type: string; size: number; data: string }>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () =>
+              resolve({ name: f.name, type: f.type, size: f.size, data: reader.result as string });
+            reader.onerror = () => reject(new Error("读取文件失败"));
+            reader.readAsDataURL(f);
+          })
+      )
+    );
 
     const res = await fetch("/api/tickets", {
       method: "POST",
@@ -43,6 +50,7 @@ export default function ResidentPage() {
         description: data.description,
         room: data.room,
         phone: data.phone,
+        problemType: data.problemType,
         address: data.address || "building-1",
         attachments,
         priority: "medium",

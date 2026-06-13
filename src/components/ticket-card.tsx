@@ -60,6 +60,28 @@ export function TicketCard({ ticket, actions }: TicketCardProps) {
         <span>{new Date(ticket.createdAt).toLocaleString("zh-CN")}</span>
       </div>
 
+      {/* Photo thumbnails */}
+      {ticket.attachments && ticket.attachments.some((a) => a.type.startsWith("image/") && a.data) && (
+        <div className="mt-2 flex gap-1.5 overflow-x-auto">
+          {ticket.attachments
+            .filter((a) => a.type.startsWith("image/") && a.data)
+            .slice(0, 4)
+            .map((att, i) => (
+              <img
+                key={i}
+                src={att.data}
+                alt={att.name}
+                className="w-12 h-12 object-cover rounded border border-border shrink-0"
+              />
+            ))}
+          {ticket.attachments.filter((a) => a.type.startsWith("image/") && a.data).length > 4 && (
+            <span className="text-xs text-muted-foreground self-center shrink-0">
+              +{ticket.attachments.filter((a) => a.type.startsWith("image/") && a.data).length - 4}
+            </span>
+          )}
+        </div>
+      )}
+
       {actions && <div className="mt-3 pt-3 border-t border-border">{actions}</div>}
     </div>
   );

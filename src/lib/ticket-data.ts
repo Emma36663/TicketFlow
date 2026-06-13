@@ -1,5 +1,6 @@
-import { getDb } from "@/lib/db";
+import { getPool, initDb } from "@/lib/db";
 import type { Ticket } from "./types";
+import type { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 
 function rowToTicket(row: Record<string, unknown>): Ticket {
   return {
@@ -15,10 +16,10 @@ function rowToTicket(row: Record<string, unknown>): Ticket {
     dueDate: (row.due_date as string) || "",
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
-    materialCost: (row.material_cost as number) || 0,
-    laborCost: (row.labor_cost as number) || 0,
+    materialCost: Number(row.material_cost) || 0,
+    laborCost: Number(row.labor_cost) || 0,
     paymentStatus: (row.payment_status as Ticket["paymentStatus"]) || "unpaid",
-    satisfied: row.satisfied != null ? (row.satisfied as boolean) : undefined,
+    satisfied: row.satisfied != null ? Boolean(row.satisfied) : undefined,
     feedback: (row.feedback as string) || undefined,
     returnReason: (row.return_reason as string) || undefined,
     room: (row.room as string) || undefined,
@@ -30,84 +31,58 @@ function rowToTicket(row: Record<string, unknown>): Ticket {
   };
 }
 
-export function getTickets(): Ticket[] {
-  const rows = getDb()
-    .prepare("SELECT * FROM tickets ORDER BY created_at DESC")
-    .all() as Record<string, unknown>[];
+export async function getTickets(): Promise<Ticket[]> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM tickets ORDER BY created_at DESC");
   return rows.map(rowToTicket);
 }
 
-export function getTicketById(id: string): Ticket | undefined {
-  const row = getDb()
-    .prepare("SELECT * FROM tickets WHERE id = ?")
-    .get(id) as Record<string, unknown> | undefined;
-  return row ? rowToTicket(row) : undefined;
+export async function getTicketById(id: string): Promise<Ticket | undefined> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM tickets WHERE id = ?", [id]);
+  return rows[0] ? rowToTicket(rows[0]) : undefined;
 }
 
-export function createTicket(
+export async function createTicket(
   data: Omit<Ticket, "id" | "status" | "createdAt" | "updatedAt">
-): Ticket {
-  const db = getDb();
+): Promise<Ticket> {
+  await initDb();
+  const pool = getPool();
   const id = `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
-    INSERT INTO tickets (id, title, description, status, priority, assignee, assignee_id,
+  await pool.execute(
+    `INSERT INTO tickets (id, title, description, status, priority, assignee, assignee_id,
       submitter, submitter_id, due_date, created_at, updated_at,
-      material_cost, labor_cost, payment_status,
-      room, phone, problem_type, address)
-    VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'unpaid', ?, ?, ?, ?)
-  `).run(
-    id,
-    data.title,
-    data.description || "",
-    data.priority || "medium",
-    data.assignee || "",
-    data.assigneeId || "",
-    data.submitter,
-    data.submitterId,
-    data.dueDate || "",
-    now,
-    now,
-    data.room || "",
-    data.phone || "",
-    data.problemType || "",
-    data.address || ""
+      material_cost, labor_cost, payment_status, room, phone, problem_type, address)
+    VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'unpaid', ?, ?, ?, ?)`,
+    [id, data.title, data.description || "", data.priority || "medium",
+      data.assignee || "", data.assigneeId || "", data.submitter, data.submitterId,
+      data.dueDate || "", now, now, data.room || "", data.phone || "",
+      data.problemType || "", data.address || ""]
   );
 
-  return getTicketById(id)!;
+  return (await getTicketById(id))!;
 }
 
-export function updateTicket(
+export async function updateTicket(
   id: string,
   patch: Partial<Ticket>
-): Ticket | undefined {
-  const db = getDb();
-  const existing = getTicketById(id);
+): Promise<Ticket | undefined> {
+  await initDb();
+  const pool = getPool();
+  const existing = await getTicketById(id);
   if (!existing) return undefined;
 
   const fieldMap: Record<string, string> = {
-    title: "title",
-    description: "description",
-    status: "status",
-    priority: "priority",
-    assignee: "assignee",
-    assigneeId: "assignee_id",
-    submitter: "submitter",
-    submitterId: "submitter_id",
-    dueDate: "due_date",
-    materialCost: "material_cost",
-    laborCost: "labor_cost",
-    paymentStatus: "payment_status",
-    satisfied: "satisfied",
-    feedback: "feedback",
-    returnReason: "return_reason",
-    room: "room",
-    phone: "phone",
-    problemType: "problem_type",
-    address: "address",
-    beforePhoto: "before_photo",
-    afterPhoto: "after_photo",
+    title: "title", description: "description", status: "status",
+    priority: "priority", assignee: "assignee", assigneeId: "assignee_id",
+    submitter: "submitter", submitterId: "submitter_id", dueDate: "due_date",
+    materialCost: "material_cost", laborCost: "labor_cost",
+    paymentStatus: "payment_status", satisfied: "satisfied",
+    feedback: "feedback", returnReason: "return_reason",
+    room: "room", phone: "phone", problemType: "problem_type",
+    address: "address", beforePhoto: "before_photo", afterPhoto: "after_photo",
   };
 
   const sets: string[] = ["updated_at = ?"];
@@ -122,7 +97,7 @@ export function updateTicket(
   }
 
   values.push(id);
-  db.prepare(`UPDATE tickets SET ${sets.join(", ")} WHERE id = ?`).run(...values);
+  await pool.execute(`UPDATE tickets SET ${sets.join(", ")} WHERE id = ?`, values);
 
   return getTicketById(id);
 }

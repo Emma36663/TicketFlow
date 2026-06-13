@@ -28,14 +28,14 @@ export function createSession(userId: string): string {
 }
 
 /** Look up user by session token. Returns null if invalid/expired. */
-export function getSessionUser(request: NextRequest): User | null {
+export async function getSessionUser(request: NextRequest): Promise<User | null> {
   const token = request.cookies.get("tf_session")?.value;
   if (!token) return null;
 
   const userId = getSessionStore().get(token);
   if (!userId) return null;
 
-  return getUserById(userId) ?? null;
+  return (await getUserById(userId)) ?? null;
 }
 
 /** Destroy a session token */

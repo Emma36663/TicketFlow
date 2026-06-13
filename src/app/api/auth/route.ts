@@ -19,14 +19,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Rate limit check (by IP + username)
   const rateLimitKey = `${request.headers.get("x-forwarded-for") || "unknown"}_${username}`;
   const rateError = checkLoginRateLimit(rateLimitKey);
   if (rateError) {
     return NextResponse.json({ error: rateError }, { status: 429 });
   }
 
-  const user = authenticate(username, password);
+  const user = await authenticate(username, password);
   if (!user) {
     recordLoginFailure(rateLimitKey);
     return NextResponse.json(

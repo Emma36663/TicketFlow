@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTickets, updateTicket } from "@/lib/ticket-data";
+import { getTickets, getTicketById, updateTicket } from "@/lib/ticket-data";
 import { getSessionUser } from "@/lib/auth-utils";
 import { VALID_TRANSITIONS } from "@/lib/ticket-constants";
 
@@ -7,18 +7,17 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = getSessionUser(request);
+  const user = await getSessionUser(request);
   if (!user) {
     return NextResponse.json({ error: "未登录" }, { status: 401 });
   }
 
   const { id } = await params;
-  const ticket = getTickets().find((t) => t.id === id);
+  const ticket = await getTicketById(id);
   if (!ticket) {
     return NextResponse.json({ error: "工单不存在" }, { status: 404 });
   }
 
-  // Role-based access: residents only see their own, technicians only see assigned
   if (user.role === "resident" && ticket.submitterId !== user.id) {
     return NextResponse.json({ error: "无权访问此工单" }, { status: 403 });
   }
@@ -33,82 +32,47 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = getSessionUser(request);
+  const user = await getSessionUser(request);
   if (!user) {
     return NextResponse.json({ error: "未登录" }, { status: 401 });
   }
 
   const { id } = await params;
   const body = await request.json();
-  const tickets = getTickets();
-  const ticket = tickets.find((t) => t.id === id);
+  const ticket = await getTicketById(id);
   if (!ticket) {
     return NextResponse.json({ error: "工单不存在" }, { status: 404 });
   }
 
-  // If trying to change status, enforce rules from centralized VALID_TRANSITIONS
   if (body.status && body.status !== ticket.status) {
     const roleTransitions = VALID_TRANSITIONS[user.role];
     if (!roleTransitions) {
-      return NextResponse.json(
-        { error: "你没有权限修改状态" },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "你没有权限修改状态" }, { status: 403 });
     }
     const currentTransitions = roleTransitions[ticket.status] || [];
     if (!currentTransitions.includes(body.status)) {
       return NextResponse.json(
-        {
-          error: `不允许从「${ticket.status}」直接转换到「${body.status}」`,
-        },
+        { error: `不允许从「${ticket.status}」直接转换到「${body.status}」` },
         { status: 400 }
       );
     }
   }
 
-  // Only technician can set cost fields (warehouse_manager can set materialCost)
-  if (
-    body.laborCost !== undefined &&
-    user.role !== "technician"
-  ) {
-    return NextResponse.json(
-      { error: "仅维修人员可填写人工费用" },
-      { status: 403 }
-    );
+  if (body.laborCost !== undefined && user.role !== "technician") {
+    return NextResponse.json({ error: "仅维修人员可填写人工费用" }, { status: 403 });
   }
-  if (
-    body.materialCost !== undefined &&
-    user.role !== "technician" &&
-    user.role !== "warehouse_manager"
-  ) {
-    return NextResponse.json(
-      { error: "仅维修人员或仓库管理员可填写材料费用" },
-      { status: 403 }
-    );
+  if (body.materialCost !== undefined && user.role !== "technician" && user.role !== "warehouse_manager") {
+    return NextResponse.json({ error: "仅维修人员或仓库管理员可填写材料费用" }, { status: 403 });
   }
-
-  // Only finance_staff can update paymentStatus
-  if (
-    body.paymentStatus !== undefined &&
-    body.paymentStatus !== ticket.paymentStatus &&
-    user.role !== "finance_staff"
-  ) {
-    return NextResponse.json(
-      { error: "仅财务人员可修改支付状态" },
-      { status: 403 }
-    );
+  if (body.paymentStatus !== undefined && body.paymentStatus !== ticket.paymentStatus && user.role !== "finance_staff") {
+    return NextResponse.json({ error: "仅财务人员可修改支付状态" }, { status: 403 });
   }
-
-  // Dispatcher: require assignee when dispatching
   if (user.role === "dispatcher" && body.status === "dispatched") {
     if (!body.assigneeId) {
-      return NextResponse.json(
-        { error: "请先指派维修人员" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "请先指派维修人员" }, { status: 400 });
     }
   }
 
-  const updated = updateTicket(id, body);
+  const updated = await updateTicket(id, body);
   return NextResponse.json(updated);
 }

@@ -1,5 +1,6 @@
-import { getDb } from "@/lib/db";
+import { getPool, initDb } from "@/lib/db";
 import type { Asset } from "./types";
+import type { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 
 function rowToAsset(row: Record<string, unknown>): Asset {
   return {
@@ -15,60 +16,48 @@ function rowToAsset(row: Record<string, unknown>): Asset {
   };
 }
 
-export function getAssets(): Asset[] {
-  const rows = getDb()
-    .prepare("SELECT * FROM assets ORDER BY created_at DESC")
-    .all() as Record<string, unknown>[];
+export async function getAssets(): Promise<Asset[]> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM assets ORDER BY created_at DESC");
   return rows.map(rowToAsset);
 }
 
-export function getAssetById(id: string): Asset | undefined {
-  const row = getDb()
-    .prepare("SELECT * FROM assets WHERE id = ?")
-    .get(id) as Record<string, unknown> | undefined;
-  return row ? rowToAsset(row) : undefined;
+export async function getAssetById(id: string): Promise<Asset | undefined> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM assets WHERE id = ?", [id]);
+  return rows[0] ? rowToAsset(rows[0]) : undefined;
 }
 
-export function createAsset(
+export async function createAsset(
   data: Omit<Asset, "id" | "createdAt" | "updatedAt">
-): Asset {
-  const db = getDb();
+): Promise<Asset> {
+  await initDb();
+  const pool = getPool();
   const id = String(Date.now());
   const now = new Date().toISOString();
 
-  db.prepare(`
-    INSERT INTO assets (id, name, type, location, status, next_maintenance_date, last_maintenance_date, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    id,
-    data.name,
-    data.type,
-    data.location,
-    data.status || "normal",
-    data.nextMaintenanceDate || "",
-    data.lastMaintenanceDate || "",
-    now,
-    now
+  await pool.execute(
+    `INSERT INTO assets (id, name, type, location, status, next_maintenance_date, last_maintenance_date, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, data.name, data.type, data.location, data.status || "normal",
+      data.nextMaintenanceDate || "", data.lastMaintenanceDate || "", now, now]
   );
 
-  return getAssetById(id)!;
+  return (await getAssetById(id))!;
 }
 
-export function updateAsset(
+export async function updateAsset(
   id: string,
   patch: Partial<Asset>
-): Asset | undefined {
-  const db = getDb();
-  const existing = getAssetById(id);
+): Promise<Asset | undefined> {
+  await initDb();
+  const pool = getPool();
+  const existing = await getAssetById(id);
   if (!existing) return undefined;
 
   const fieldMap: Record<string, string> = {
-    name: "name",
-    type: "type",
-    location: "location",
-    status: "status",
-    nextMaintenanceDate: "next_maintenance_date",
-    lastMaintenanceDate: "last_maintenance_date",
+    name: "name", type: "type", location: "location", status: "status",
+    nextMaintenanceDate: "next_maintenance_date", lastMaintenanceDate: "last_maintenance_date",
   };
 
   const sets: string[] = ["updated_at = ?"];
@@ -76,18 +65,16 @@ export function updateAsset(
 
   for (const [key, col] of Object.entries(fieldMap)) {
     const k = key as keyof Asset;
-    if (patch[k] !== undefined) {
-      sets.push(`${col} = ?`);
-      values.push(patch[k]);
-    }
+    if (patch[k] !== undefined) { sets.push(`${col} = ?`); values.push(patch[k]); }
   }
 
   values.push(id);
-  db.prepare(`UPDATE assets SET ${sets.join(", ")} WHERE id = ?`).run(...values);
+  await pool.execute(`UPDATE assets SET ${sets.join(", ")} WHERE id = ?`, values);
   return getAssetById(id);
 }
 
-export function deleteAsset(id: string): boolean {
-  const result = getDb().prepare("DELETE FROM assets WHERE id = ?").run(id);
-  return result.changes > 0;
+export async function deleteAsset(id: string): Promise<boolean> {
+  await initDb();
+  const [result] = await getPool().execute<ResultSetHeader>("DELETE FROM assets WHERE id = ?", [id]);
+  return result.affectedRows > 0;
 }

@@ -1,5 +1,6 @@
-import { getDb } from "@/lib/db";
+import { getPool, initDb } from "@/lib/db";
 import type { Material, MaterialRecord, MaterialCategory, RecordType } from "./types";
+import type { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 
 function rowToMaterial(row: Record<string, unknown>): Material {
   return {
@@ -7,9 +8,9 @@ function rowToMaterial(row: Record<string, unknown>): Material {
     name: row.name as string,
     category: row.category as MaterialCategory,
     unit: row.unit as string,
-    quantity: row.quantity as number,
-    unitPrice: row.unit_price as number,
-    minStock: row.min_stock as number,
+    quantity: Number(row.quantity),
+    unitPrice: Number(row.unit_price),
+    minStock: Number(row.min_stock),
     location: (row.location as string) || "",
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
@@ -22,9 +23,9 @@ function rowToRecord(row: Record<string, unknown>): MaterialRecord {
     materialId: row.material_id as string,
     materialName: row.material_name as string,
     type: row.type as RecordType,
-    quantity: row.quantity as number,
-    unitPrice: (row.unit_price as number) || 0,
-    totalCost: (row.total_cost as number) || 0,
+    quantity: Number(row.quantity),
+    unitPrice: Number(row.unit_price) || 0,
+    totalCost: Number(row.total_cost) || 0,
     ticketId: (row.ticket_id as string) || undefined,
     remark: (row.remark as string) || "",
     operator: (row.operator as string) || "",
@@ -34,41 +35,42 @@ function rowToRecord(row: Record<string, unknown>): MaterialRecord {
 
 // ── Material CRUD ──────────────────────────────────────────
 
-export function getMaterials(): Material[] {
-  const rows = getDb()
-    .prepare("SELECT * FROM materials ORDER BY created_at DESC")
-    .all() as Record<string, unknown>[];
+export async function getMaterials(): Promise<Material[]> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM materials ORDER BY created_at DESC");
   return rows.map(rowToMaterial);
 }
 
-export function getMaterialById(id: string): Material | undefined {
-  const row = getDb()
-    .prepare("SELECT * FROM materials WHERE id = ?")
-    .get(id) as Record<string, unknown> | undefined;
-  return row ? rowToMaterial(row) : undefined;
+export async function getMaterialById(id: string): Promise<Material | undefined> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM materials WHERE id = ?", [id]);
+  return rows[0] ? rowToMaterial(rows[0]) : undefined;
 }
 
-export function createMaterial(
+export async function createMaterial(
   data: Omit<Material, "id" | "createdAt" | "updatedAt">
-): Material {
-  const db = getDb();
+): Promise<Material> {
+  await initDb();
+  const pool = getPool();
   const id = String(Date.now());
   const now = new Date().toISOString();
 
-  db.prepare(`
-    INSERT INTO materials (id, name, category, unit, quantity, unit_price, min_stock, location, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(id, data.name, data.category, data.unit, data.quantity, data.unitPrice, data.minStock, data.location || "", now, now);
+  await pool.execute(
+    `INSERT INTO materials (id, name, category, unit, quantity, unit_price, min_stock, location, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, data.name, data.category, data.unit, data.quantity, data.unitPrice, data.minStock, data.location || "", now, now]
+  );
 
-  return getMaterialById(id)!;
+  return (await getMaterialById(id))!;
 }
 
-export function updateMaterial(
+export async function updateMaterial(
   id: string,
   patch: Partial<Material>
-): Material | undefined {
-  const db = getDb();
-  const existing = getMaterialById(id);
+): Promise<Material | undefined> {
+  await initDb();
+  const pool = getPool();
+  const existing = await getMaterialById(id);
   if (!existing) return undefined;
 
   const fieldMap: Record<string, string> = {
@@ -82,64 +84,62 @@ export function updateMaterial(
 
   for (const [key, col] of Object.entries(fieldMap)) {
     const k = key as keyof Material;
-    if (patch[k] !== undefined) {
-      sets.push(`${col} = ?`);
-      values.push(patch[k]);
-    }
+    if (patch[k] !== undefined) { sets.push(`${col} = ?`); values.push(patch[k]); }
   }
 
   values.push(id);
-  db.prepare(`UPDATE materials SET ${sets.join(", ")} WHERE id = ?`).run(...values);
+  await pool.execute(`UPDATE materials SET ${sets.join(", ")} WHERE id = ?`, values);
   return getMaterialById(id);
 }
 
-export function deleteMaterial(id: string): boolean {
-  const result = getDb().prepare("DELETE FROM materials WHERE id = ?").run(id);
-  return result.changes > 0;
+export async function deleteMaterial(id: string): Promise<boolean> {
+  await initDb();
+  const [result] = await getPool().execute<ResultSetHeader>("DELETE FROM materials WHERE id = ?", [id]);
+  return result.affectedRows > 0;
 }
 
 // ── Material Records CRUD ──────────────────────────────────
 
-export function getRecords(): MaterialRecord[] {
-  const rows = getDb()
-    .prepare("SELECT * FROM material_records ORDER BY created_at DESC")
-    .all() as Record<string, unknown>[];
+export async function getRecords(): Promise<MaterialRecord[]> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM material_records ORDER BY created_at DESC");
   return rows.map(rowToRecord);
 }
 
-export function getRecordsByMaterialId(materialId: string): MaterialRecord[] {
-  const rows = getDb()
-    .prepare("SELECT * FROM material_records WHERE material_id = ? ORDER BY created_at DESC")
-    .all(materialId) as Record<string, unknown>[];
+export async function getRecordsByMaterialId(materialId: string): Promise<MaterialRecord[]> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>(
+    "SELECT * FROM material_records WHERE material_id = ? ORDER BY created_at DESC", [materialId]
+  );
   return rows.map(rowToRecord);
 }
 
-export function createRecord(
+export async function createRecord(
   data: Omit<MaterialRecord, "id" | "createdAt">
-): MaterialRecord {
-  const db = getDb();
+): Promise<MaterialRecord> {
+  await initDb();
+  const pool = getPool();
   const id = String(Date.now());
   const now = new Date().toISOString();
 
-  db.prepare(`
-    INSERT INTO material_records (id, material_id, material_name, type, quantity, unit_price, total_cost, ticket_id, remark, operator, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    id, data.materialId, data.materialName, data.type,
-    data.quantity, data.unitPrice || 0, data.totalCost || 0,
-    data.ticketId || "", data.remark || "", data.operator || "", now
+  await pool.execute(
+    `INSERT INTO material_records (id, material_id, material_name, type, quantity, unit_price, total_cost, ticket_id, remark, operator, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, data.materialId, data.materialName, data.type,
+      data.quantity, data.unitPrice || 0, data.totalCost || 0,
+      data.ticketId || "", data.remark || "", data.operator || "", now]
   );
 
-  return getRecordsByMaterialId(data.materialId).find(r => r.id === id) ?? {
+  return {
     ...data, id, createdAt: now,
   };
 }
 
-export function adjustStock(
+export async function adjustStock(
   materialId: string,
   delta: number
-): Material | undefined {
-  const material = getMaterialById(materialId);
+): Promise<Material | undefined> {
+  const material = await getMaterialById(materialId);
   if (!material) return undefined;
   const newQty = material.quantity + delta;
   if (newQty < 0) return undefined;

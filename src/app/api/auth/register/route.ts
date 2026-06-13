@@ -36,7 +36,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Password complexity: must contain at least one letter and one digit
   if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
     return NextResponse.json(
       { error: "密码必须包含至少一个字母和一个数字" },
@@ -44,7 +43,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Confirm password match
   if (password !== confirmPassword) {
     return NextResponse.json(
       { error: "两次输入的密码不一致" },
@@ -66,7 +64,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const user = createUser({
+  const user = await createUser({
     username: username.trim(),
     password,
     role: role as UserRole,

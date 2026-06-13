@@ -3,12 +3,12 @@ import { getTickets, createTicket } from "@/lib/ticket-data";
 import { getSessionUser } from "@/lib/auth-utils";
 
 export async function GET(request: NextRequest) {
-  const user = getSessionUser(request);
+  const user = await getSessionUser(request);
   if (!user) {
     return NextResponse.json({ error: "未登录" }, { status: 401 });
   }
 
-  const tickets = getTickets();
+  const tickets = await getTickets();
 
   if (user.role === "resident") {
     return NextResponse.json(
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const user = getSessionUser(request);
+  const user = await getSessionUser(request);
   if (!user || user.role !== "resident") {
     return NextResponse.json(
       { error: "仅住户可创建工单" },
@@ -34,17 +34,13 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { title, description, priority, dueDate, room, phone, problemType, address, attachments } =
-    body;
+  const { title, description, priority, dueDate, room, phone, problemType, address } = body;
 
   if (!title) {
-    return NextResponse.json(
-      { error: "标题不能为空" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "标题不能为空" }, { status: 400 });
   }
 
-  const ticket = createTicket({
+  const ticket = await createTicket({
     title,
     description: description || "",
     submitter: user.displayName,
@@ -60,7 +56,6 @@ export async function POST(request: NextRequest) {
     phone: phone || user.phone || "",
     problemType: problemType || "",
     address: address || "",
-    attachments: attachments || [],
   });
 
   return NextResponse.json(ticket, { status: 201 });

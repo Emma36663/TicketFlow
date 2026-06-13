@@ -3,7 +3,7 @@ import { getSessionUser } from "@/lib/auth-utils";
 import { updateUser } from "@/lib/user-data";
 
 export async function GET(request: NextRequest) {
-  const user = getSessionUser(request);
+  const user = await getSessionUser(request);
   if (!user) {
     const response = NextResponse.json(
       { error: "未登录" },
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const user = getSessionUser(request);
+  const user = await getSessionUser(request);
   if (!user) {
     return NextResponse.json({ error: "未登录" }, { status: 401 });
   }
@@ -38,7 +38,7 @@ export async function PATCH(request: NextRequest) {
   const body = await request.json();
   const { displayName, phone, room, address } = body;
 
-  const updated = updateUser(user.id, {
+  const updated = await updateUser(user.id, {
     displayName: displayName || user.displayName,
     phone: phone !== undefined ? phone : user.phone,
     room: room !== undefined ? room : user.room,

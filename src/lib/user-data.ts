@@ -1,5 +1,6 @@
-import { getDb } from "@/lib/db";
+import { getPool, initDb } from "@/lib/db";
 import type { User } from "./types";
+import type { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 
 function rowToUser(row: Record<string, unknown>): User {
   return {
@@ -14,87 +15,81 @@ function rowToUser(row: Record<string, unknown>): User {
   };
 }
 
-export function getUsers(): User[] {
-  const rows = getDb().prepare("SELECT * FROM users").all() as Record<string, unknown>[];
+export async function getUsers(): Promise<User[]> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM users");
   return rows.map(rowToUser);
 }
 
-export function getUserById(id: string): User | undefined {
-  const row = getDb().prepare("SELECT * FROM users WHERE id = ?").get(id) as Record<string, unknown> | undefined;
-  return row ? rowToUser(row) : undefined;
+export async function getUserById(id: string): Promise<User | undefined> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM users WHERE id = ?", [id]);
+  return rows[0] ? rowToUser(rows[0]) : undefined;
 }
 
-export function authenticate(username: string, password: string): User | null {
-  const row = getDb()
-    .prepare("SELECT * FROM users WHERE username = ? AND password = ?")
-    .get(username, password) as Record<string, unknown> | undefined;
-  return row ? rowToUser(row) : null;
+export async function authenticate(username: string, password: string): Promise<User | null> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>(
+    "SELECT * FROM users WHERE username = ? AND password = ?",
+    [username, password]
+  );
+  return rows[0] ? rowToUser(rows[0]) : null;
 }
 
-export function getUsersByRole(role: User["role"]): User[] {
-  const rows = getDb()
-    .prepare("SELECT * FROM users WHERE role = ?")
-    .all(role) as Record<string, unknown>[];
+export async function getUsersByRole(role: User["role"]): Promise<User[]> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM users WHERE role = ?", [role]);
   return rows.map(rowToUser);
 }
 
-export function getUserByUsername(username: string): User | undefined {
-  const row = getDb()
-    .prepare("SELECT * FROM users WHERE username = ?")
-    .get(username) as Record<string, unknown> | undefined;
-  return row ? rowToUser(row) : undefined;
+export async function getUserByUsername(username: string): Promise<User | undefined> {
+  await initDb();
+  const [rows] = await getPool().execute<RowDataPacket[]>("SELECT * FROM users WHERE username = ?", [username]);
+  return rows[0] ? rowToUser(rows[0]) : undefined;
 }
 
-export function createUser(data: {
+export async function createUser(data: {
   username: string;
   password: string;
   role: User["role"];
   displayName: string;
   phone?: string;
-}): User | null {
-  const db = getDb();
-  const existing = db
-    .prepare("SELECT id FROM users WHERE username = ?")
-    .get(data.username);
-  if (existing) return null;
+}): Promise<User | null> {
+  await initDb();
+  const pool = getPool();
+
+  const [existing] = await pool.execute<RowDataPacket[]>(
+    "SELECT id FROM users WHERE username = ?", [data.username]
+  );
+  if (existing[0]) return null;
 
   const id = String(Date.now());
-  db.prepare(
-    "INSERT INTO users (id, username, password, role, display_name, phone) VALUES (?, ?, ?, ?, ?, ?)"
-  ).run(id, data.username, data.password, data.role, data.displayName, data.phone || "");
+  await pool.execute(
+    "INSERT INTO users (id, username, password, role, display_name, phone) VALUES (?, ?, ?, ?, ?, ?)",
+    [id, data.username, data.password, data.role, data.displayName, data.phone || ""]
+  );
 
-  return getUserById(id) ?? null;
+  return getUserById(id);
 }
 
-export function updateUser(
+export async function updateUser(
   id: string,
   patch: Partial<Pick<User, "displayName" | "phone" | "room" | "address">>
-): User | undefined {
-  const db = getDb();
+): Promise<User | undefined> {
+  await initDb();
+  const pool = getPool();
   const sets: string[] = [];
   const values: unknown[] = [];
 
-  if (patch.displayName !== undefined) {
-    sets.push("display_name = ?");
-    values.push(patch.displayName);
-  }
-  if (patch.phone !== undefined) {
-    sets.push("phone = ?");
-    values.push(patch.phone);
-  }
-  if (patch.room !== undefined) {
-    sets.push("room = ?");
-    values.push(patch.room);
-  }
-  if (patch.address !== undefined) {
-    sets.push("address = ?");
-    values.push(patch.address);
-  }
+  if (patch.displayName !== undefined) { sets.push("display_name = ?"); values.push(patch.displayName); }
+  if (patch.phone !== undefined) { sets.push("phone = ?"); values.push(patch.phone); }
+  if (patch.room !== undefined) { sets.push("room = ?"); values.push(patch.room); }
+  if (patch.address !== undefined) { sets.push("address = ?"); values.push(patch.address); }
 
   if (sets.length === 0) return getUserById(id);
 
   values.push(id);
-  db.prepare(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).run(...values);
+  await pool.execute(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`, values);
 
   return getUserById(id);
 }

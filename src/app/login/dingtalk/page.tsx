@@ -23,15 +23,8 @@ export default function DingtalkLoginPage() {
       .then(async (data) => {
         if (data.mode === "production" && data.qrUrl) {
           setQrMode("production");
-          // 动态导入 qrcode 生成 SVG
-          const QRCode = (await import("qrcode")).default;
-          const svg = await QRCode.toString(data.qrUrl, {
-            type: "svg",
-            width: 200,
-            margin: 2,
-            color: { dark: "#000", light: "#fff" },
-          });
-          setQrSvg(svg);
+          const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(data.qrUrl)}`;
+          setQrUrl(qrImageUrl);
           setStatus("waiting");
         } else if (data.mode === "dev") {
           setQrMode("dev");

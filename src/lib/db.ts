@@ -17,6 +17,13 @@ export function resetDb(): void {
   _db = null;
 }
 
+export function closeDb(): void {
+  if (_db) {
+    _db.close();
+    _db = null;
+  }
+}
+
 export function getDb(): Database.Database {
   if (_db) return _db;
 
@@ -45,7 +52,7 @@ function createTables(db: Database.Database): void {
       username TEXT UNIQUE NOT NULL,
       password TEXT NOT NULL,
       role TEXT NOT NULL,
-      display_name TEXT NOT NULL,
+      displayName TEXT NOT NULL,
       room TEXT DEFAULT '',
       phone TEXT DEFAULT '',
       address TEXT DEFAULT ''
@@ -58,25 +65,26 @@ function createTables(db: Database.Database): void {
       status TEXT NOT NULL DEFAULT 'submitted',
       priority TEXT NOT NULL DEFAULT 'medium',
       assignee TEXT DEFAULT '',
-      assignee_id TEXT DEFAULT '',
+      assigneeId TEXT DEFAULT '',
       submitter TEXT NOT NULL,
-      submitter_id TEXT NOT NULL,
-      due_date TEXT DEFAULT '',
-      dispatch_note TEXT DEFAULT '',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      material_cost REAL DEFAULT 0,
-      labor_cost REAL DEFAULT 0,
-      payment_status TEXT DEFAULT 'unpaid',
+      submitterId TEXT NOT NULL,
+      dueDate TEXT DEFAULT '',
+      dispatchNote TEXT DEFAULT '',
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      materialCost REAL DEFAULT 0,
+      laborCost REAL DEFAULT 0,
+      paymentStatus TEXT DEFAULT 'unpaid',
       satisfied INTEGER,
       feedback TEXT,
-      return_reason TEXT,
+      returnReason TEXT,
       room TEXT DEFAULT '',
       phone TEXT DEFAULT '',
-      problem_type TEXT DEFAULT '',
+      problemType TEXT DEFAULT '',
       address TEXT DEFAULT '',
-      before_photo TEXT DEFAULT '',
-      after_photo TEXT DEFAULT ''
+      beforePhoto TEXT DEFAULT '',
+      afterPhoto TEXT DEFAULT '',
+      attachments TEXT DEFAULT NULL
     );
 
     CREATE TABLE IF NOT EXISTS assets (
@@ -85,10 +93,10 @@ function createTables(db: Database.Database): void {
       type TEXT NOT NULL,
       location TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'normal',
-      next_maintenance_date TEXT DEFAULT '',
-      last_maintenance_date TEXT DEFAULT '',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
+      nextMaintenanceDate TEXT DEFAULT '',
+      lastMaintenanceDate TEXT DEFAULT '',
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS materials (
@@ -97,26 +105,32 @@ function createTables(db: Database.Database): void {
       category TEXT NOT NULL,
       unit TEXT NOT NULL,
       quantity REAL NOT NULL DEFAULT 0,
-      unit_price REAL NOT NULL DEFAULT 0,
-      min_stock REAL NOT NULL DEFAULT 0,
+      unitPrice REAL NOT NULL DEFAULT 0,
+      minStock REAL NOT NULL DEFAULT 0,
       location TEXT DEFAULT '',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS material_records (
       id TEXT PRIMARY KEY,
-      material_id TEXT NOT NULL,
-      material_name TEXT NOT NULL,
+      materialId TEXT NOT NULL,
+      materialName TEXT NOT NULL,
       type TEXT NOT NULL,
       quantity REAL NOT NULL,
-      unit_price REAL DEFAULT 0,
-      total_cost REAL DEFAULT 0,
-      ticket_id TEXT DEFAULT '',
+      unitPrice REAL DEFAULT 0,
+      totalCost REAL DEFAULT 0,
+      ticketId TEXT DEFAULT '',
       remark TEXT DEFAULT '',
       operator TEXT DEFAULT '',
-      created_at TEXT NOT NULL,
-      FOREIGN KEY (material_id) REFERENCES materials(id)
+      createdAt TEXT NOT NULL,
+      FOREIGN KEY (materialId) REFERENCES materials(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      userId TEXT NOT NULL,
+      createdAt TEXT NOT NULL
     );
   `);
 }
@@ -209,16 +223,16 @@ const MATERIAL_SEED = [
 
 function seedData(db: Database.Database): void {
   const insertUser = db.prepare(
-    "INSERT INTO users (id, username, password, role, display_name, room, phone, address) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO users (id, username, password, role, displayName, room, phone, address) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
   );
   const insertTicket = db.prepare(
-    "INSERT INTO tickets (id, title, description, status, priority, assignee, assignee_id, submitter, submitter_id, due_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO tickets (id, title, description, status, priority, assignee, assigneeId, submitter, submitterId, dueDate, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
   );
   const insertAsset = db.prepare(
-    "INSERT INTO assets (id, name, type, location, status, next_maintenance_date, last_maintenance_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO assets (id, name, type, location, status, nextMaintenanceDate, lastMaintenanceDate, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
   );
   const insertMaterial = db.prepare(
-    "INSERT INTO materials (id, name, category, unit, quantity, unit_price, min_stock, location, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO materials (id, name, category, unit, quantity, unitPrice, minStock, location, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
   );
 
   const now = new Date().toISOString();

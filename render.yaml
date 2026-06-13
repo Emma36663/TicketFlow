@@ -6,7 +6,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: SESSION_SECRET
-        sync: false
+        value: 497f065d7fe78585a37b6564c164a007b8ad274fd8f010eab49f84b9dc353ec
       - key: NODE_ENV
         value: production
     disk:

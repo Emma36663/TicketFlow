@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDingtalkAuthUrl, isDevMode } from "@/lib/dingtalk";
+import { isConfigured, getDingtalkQrUrl, isDevMode } from "@/lib/dingtalk";
 
-/** GET /api/auth/dingtalk — 重定向到钉钉授权页 */
+/** GET /api/auth/dingtalk — 重定向到钉钉授权页或返回开发模式跳转 */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const devCode = searchParams.get("devCode");
@@ -15,18 +15,19 @@ export async function GET(request: NextRequest) {
   }
 
   // 生产模式：跳转钉钉授权页
-  if (!isDevMode()) {
-    const state = crypto.randomUUID();
-    const authUrl = getDingtalkAuthUrl(state);
-    const response = NextResponse.redirect(authUrl);
-    response.cookies.set("dingtalk_state", state, {
-      httpOnly: true,
-      secure: true,
-      path: "/",
-      maxAge: 600,
-      sameSite: "lax",
-    });
-    return response;
+  if (isConfigured()) {
+    const qrData = getDingtalkQrUrl();
+    if (qrData) {
+      const response = NextResponse.redirect(qrData.url);
+      response.cookies.set("dingtalk_state", qrData.state, {
+        httpOnly: true,
+        secure: true,
+        path: "/",
+        maxAge: 600,
+        sameSite: "lax",
+      });
+      return response;
+    }
   }
 
   return NextResponse.json({ error: "钉钉登录未配置" }, { status: 400 });

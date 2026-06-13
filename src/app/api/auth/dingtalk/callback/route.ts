@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  getDingtalkAccessToken,
+  exchangeCodeForToken,
   getDingtalkUserInfo,
   getDevDingtalkUser,
   isDevMode,
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     dingtalkUser = getDevDingtalkUser(devCode);
   } else {
     // 生产模式：换取 token 获取用户信息
-    const tokenRes = await getDingtalkAccessToken(code);
+    const tokenRes = await exchangeCodeForToken(code);
     if (!tokenRes) {
       return NextResponse.redirect(
         new URL("/login?error=dingtalk_token", request.url)

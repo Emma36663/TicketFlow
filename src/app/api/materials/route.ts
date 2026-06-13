@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const category = searchParams.get("category");
   const keyword = searchParams.get("keyword")?.toLowerCase();
 
-  let materials = getMaterials();
+  let materials = await getMaterials();
 
   if (category) {
     materials = materials.filter((m) => m.category === category);
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "名称、分类和单位不能为空" }, { status: 400 });
   }
 
-  const material = createMaterial({
+  const material = await createMaterial({
     name,
     category,
     unit,

@@ -12,7 +12,7 @@ export async function GET(
   }
 
   const { id } = await params;
-  const material = getMaterialById(id);
+  const material = await getMaterialById(id);
   if (!material) {
     return NextResponse.json({ error: "材料不存在" }, { status: 404 });
   }
@@ -29,13 +29,13 @@ export async function PATCH(
   }
 
   const { id } = await params;
-  const existing = getMaterialById(id);
+  const existing = await getMaterialById(id);
   if (!existing) {
     return NextResponse.json({ error: "材料不存在" }, { status: 404 });
   }
 
   const body = await request.json();
-  const updated = updateMaterial(id, body);
+  const updated = await updateMaterial(id, body);
   return NextResponse.json(updated);
 }
 
@@ -49,7 +49,7 @@ export async function DELETE(
   }
 
   const { id } = await params;
-  const deleted = deleteMaterial(id);
+  const deleted = await deleteMaterial(id);
   if (!deleted) {
     return NextResponse.json({ error: "材料不存在" }, { status: 404 });
   }

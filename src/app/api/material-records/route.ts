@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type");
   const materialId = searchParams.get("materialId");
 
-  let records = getRecords();
+  let records = await getRecords();
 
   if (type) {
     records = records.filter((r) => r.type === type);
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const material = getMaterialById(materialId);
+  const material = await getMaterialById(materialId);
   if (!material) {
     return NextResponse.json({ error: "材料不存在" }, { status: 404 });
   }
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    const adjusted = adjustStock(materialId, -quantity);
+    const adjusted = await adjustStock(materialId, -quantity);
     if (!adjusted) {
       return NextResponse.json({ error: "库存调整失败" }, { status: 500 });
     }
@@ -88,10 +88,10 @@ export async function POST(request: NextRequest) {
     }
   } else {
     // For inbound: add to stock (warehouse_manager only, already enforced above)
-    adjustStock(materialId, quantity);
+    await adjustStock(materialId, quantity);
   }
 
-  const record = createRecord({
+  const record = await createRecord({
     materialId,
     materialName: material.name,
     type,

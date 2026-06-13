@@ -89,7 +89,7 @@ const VALID_TRANSITIONS: Partial<
     submitted: [],
     dispatched: ["doing"],
     doing: ["waiting_feedback", "dispatched"],
-    waiting_feedback: [],
+    waiting_feedback: ["completed"],
     completed: [],
   },
   resident: {

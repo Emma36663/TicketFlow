@@ -104,7 +104,7 @@ export function TicketDetailDialog({ ticket, open, onOpenChange }: TicketDetailD
   if (!ticket) return null;
 
   const terminalStatuses = ["waiting_feedback", "completed", "cancelled"];
-  const isOverdue = ticket.dueDate && new Date(ticket.dueDate) < new Date() && !terminalStatuses.includes(ticket.status);
+  const isOverdue = ticket.dueDate && !terminalStatuses.includes(ticket.status) && new Date(ticket.dueDate).setHours(0,0,0,0) < new Date().setHours(0,0,0,0);
   const timeline = buildTimeline(ticket);
   const navButton = getNavButton(ticket.status);
 

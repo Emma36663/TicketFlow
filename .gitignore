@@ -39,6 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-data/app.db
-data/app.db-shm
-data/app.db-wal
+
+/src/generated/prisma
+dev.db
+dev.db-wal
+dev.db-shm
+
+# runtime data
+/data/

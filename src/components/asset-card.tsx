@@ -15,9 +15,9 @@ interface AssetCardProps {
 export function AssetCard({ asset, actions }: AssetCardProps) {
   const isMaintenanceOverdue =
     asset.nextMaintenanceDate &&
-    new Date(asset.nextMaintenanceDate) < new Date() &&
     asset.status !== "maintenance" &&
-    asset.status !== "retired";
+    asset.status !== "retired" &&
+    new Date(asset.nextMaintenanceDate).setHours(0,0,0,0) < new Date().setHours(0,0,0,0);
 
   return (
     <div className="rounded-lg border border-border bg-card p-4">

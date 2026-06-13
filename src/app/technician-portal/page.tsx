@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import type { Ticket, Material } from "@/lib/types";
 import { useRequireAuth } from "@/components/session-provider";
 import { useToast } from "@/components/toast";
@@ -33,11 +33,9 @@ export default function TechnicianPage() {
   const [returnReason, setReturnReason] = useState("");
   const [showAllCompleted, setShowAllCompleted] = useState(false);
 
-  // Photo upload state
-  const [photoEditing, setPhotoEditing] = useState<{
-    ticketId: string;
-    slot: "before" | "after";
-  } | null>(null);
+  // Photo upload state — use ref to avoid stale closure issues
+  const photoPendingRef = useRef<{ ticketId: string; slot: "before" | "after" } | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   // Material requisition state
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -145,6 +143,8 @@ export default function TechnicianPage() {
         toast.success("工单已完成，等待住户确认");
       } else if (newStatus === "doing") {
         toast.info("已接单，开始维修");
+      } else if (newStatus === "completed") {
+        toast.success("工单已全部完成");
       }
     }
 
@@ -184,6 +184,12 @@ export default function TechnicianPage() {
 
   // ── Photo Upload ────────────────────────────────────────
 
+  /** Trigger the hidden file input for photo selection */
+  function triggerPhotoUpload(ticketId: string, slot: "before" | "after") {
+    photoPendingRef.current = { ticketId, slot };
+    photoInputRef.current?.click();
+  }
+
   async function handlePhotoUpload(ticketId: string, slot: "before" | "after", file: File) {
     setActing(ticketId);
     setErrors((e) => ({ ...e, [ticketId]: "" }));
@@ -214,7 +220,7 @@ export default function TechnicianPage() {
     }
 
     setActing(null);
-    setPhotoEditing(null);
+    photoPendingRef.current = null;
   }
 
   // ── Material Requisition ────────────────────────────────
@@ -338,7 +344,7 @@ export default function TechnicianPage() {
                   className="w-full h-24 object-cover rounded"
                 />
                 <button
-                  onClick={() => setPhotoEditing({ ticketId: ticket.id, slot: "before" })}
+                  onClick={() => triggerPhotoUpload(ticket.id, "before")}
                   disabled={acting === ticket.id}
                   className="mt-1 text-xs text-primary hover:underline disabled:opacity-50"
                 >
@@ -347,7 +353,7 @@ export default function TechnicianPage() {
               </div>
             ) : (
               <button
-                onClick={() => setPhotoEditing({ ticketId: ticket.id, slot: "before" })}
+                onClick={() => triggerPhotoUpload(ticket.id, "before")}
                 disabled={acting === ticket.id}
                 className="w-full h-24 flex items-center justify-center rounded border border-dashed border-border text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
               >
@@ -371,7 +377,7 @@ export default function TechnicianPage() {
                   className="w-full h-24 object-cover rounded"
                 />
                 <button
-                  onClick={() => setPhotoEditing({ ticketId: ticket.id, slot: "after" })}
+                  onClick={() => triggerPhotoUpload(ticket.id, "after")}
                   disabled={acting === ticket.id}
                   className="mt-1 text-xs text-primary hover:underline disabled:opacity-50"
                 >
@@ -380,7 +386,7 @@ export default function TechnicianPage() {
               </div>
             ) : (
               <button
-                onClick={() => setPhotoEditing({ ticketId: ticket.id, slot: "after" })}
+                onClick={() => triggerPhotoUpload(ticket.id, "after")}
                 disabled={acting === ticket.id}
                 className="w-full h-24 flex items-center justify-center rounded border border-dashed border-border text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
               >
@@ -392,29 +398,6 @@ export default function TechnicianPage() {
             )}
           </div>
         </div>
-
-        {/* File input overlay */}
-        {photoEditing && photoEditing.ticketId === ticket.id && (
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  handlePhotoUpload(ticket.id, photoEditing.slot, file);
-                }
-              }}
-              className="text-xs flex-1"
-            />
-            <button
-              onClick={() => setPhotoEditing(null)}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              取消
-            </button>
-          </div>
-        )}
       </div>
     );
   }
@@ -706,7 +689,20 @@ export default function TechnicianPage() {
       return (
         <>
           <div className="flex justify-end mb-3">
-            <span className="text-sm text-green-600 font-medium">已完成</span>
+            {ticket.status === "waiting_feedback" ? (
+              <button
+                onClick={() => handleAction(ticket.id, "completed")}
+                disabled={acting === ticket.id}
+                className="inline-flex items-center gap-1 rounded-md bg-green-500 text-white px-4 py-1.5 text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                </svg>
+                确认完成
+              </button>
+            ) : (
+              <span className="text-sm text-green-600 font-medium">已完成</span>
+            )}
           </div>
           {renderPhotoSection(ticket)}
         </>
@@ -866,6 +862,22 @@ export default function TechnicianPage() {
           )}
         </>
       )}
+        {/* Hidden file input for photo upload — triggered by triggerPhotoUpload() */}
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const pending = photoPendingRef.current;
+            const file = e.target.files?.[0];
+            if (pending && file) {
+              handlePhotoUpload(pending.ticketId, pending.slot, file);
+            }
+            // Reset so selecting the same file again can fire onChange
+            if (photoInputRef.current) photoInputRef.current.value = "";
+          }}
+        />
     </div>
   );
 }

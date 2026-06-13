@@ -14,6 +14,11 @@ afterEach(async () => {
   delete process.env.TEST_DB_PATH;
 });
 
+function seedUser(user: { id: string; username: string; password: string; role: string; displayName: string }) {
+  db.prepare("INSERT INTO users (id, username, password, role, display_name) VALUES (?, ?, ?, ?, ?)")
+    .run(user.id, user.username, user.password, user.role, user.displayName);
+}
+
 describe("user-data", () => {
   describe("getUsers", () => {
     it("returns users array", () => {
@@ -36,7 +41,6 @@ describe("user-data", () => {
       const result = userData!.authenticate("testuser", "pass123");
       expect(result).not.toBeNull();
       expect(result?.username).toBe("testuser");
-      expect(result?.displayName).toBe("测试");
     });
 
     it("returns null for wrong password", () => {

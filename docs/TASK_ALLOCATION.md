@@ -99,6 +99,7 @@
 
 ## #8 — Asset Management（物业管理员）
 
+
 | 优先级 | 任务 | 涉及文件 |
 |---|---|---|
 | **P1** | `/api/assets/[id]` GET 添加角色限制，与集合接口保持一致 | `src/app/api/assets/[id]/route.ts` |

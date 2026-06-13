@@ -45,3 +45,8 @@ data/ticketflow.db-shm
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+dev.db
+dev.db-wal
+dev.db-shm

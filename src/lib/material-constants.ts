@@ -9,6 +9,10 @@ export const MATERIAL_CATEGORY_LABELS: Record<MaterialCategory, string> = {
   sealant: "密封胶",
   tool: "工具",
   other: "其他",
+  lighting: "照明灯具",
+  plumbing: "水暖管件",
+  electrical: "电气五金",
+  consumable: "维修耗材",
 };
 
 export const MATERIAL_UNIT_OPTIONS = [

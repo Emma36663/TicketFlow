@@ -34,6 +34,8 @@ function rowToRecord(row: Record<string, unknown>): MaterialRecord {
   };
 }
 
+// ── Material CRUD ──────────────────────────────────────────
+
 export function getMaterials(): Material[] {
   const rows = getDb().prepare("SELECT * FROM materials").all() as Record<string, unknown>[];
   return rows.map(rowToMaterial);

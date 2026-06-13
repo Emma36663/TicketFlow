@@ -32,21 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-!.env.example
 
 # vercel
 .vercel
 
-# sqlite
-data/ticketflow.db
-data/ticketflow.db-wal
-data/ticketflow.db-shm
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-/src/generated/prisma
-dev.db
-dev.db-wal
-dev.db-shm
+deploy/ticketflow-deploy.tar.gz

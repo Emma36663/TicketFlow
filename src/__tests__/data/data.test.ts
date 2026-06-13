@@ -1,11 +1,6 @@
-import { writeFileSync, unlinkSync, existsSync } from "fs";
-import { join } from "path";
+import Database from "better-sqlite3";
+import { setTestDb, resetDb } from "@/lib/db";
 import type { Ticket } from "@/lib/types";
-
-const DATA_DIR = join(process.cwd(), "data");
-const DATA_FILE = join(DATA_DIR, "tickets.json");
-
-let backup: string | null = null;
 
 function makeDraft(overrides: Partial<Ticket> = {}): Omit<Ticket, "id" | "status" | "createdAt" | "updatedAt"> {
   return {
@@ -25,18 +20,12 @@ function makeDraft(overrides: Partial<Ticket> = {}): Omit<Ticket, "id" | "status
 }
 
 beforeEach(() => {
-  if (existsSync(DATA_FILE)) {
-    backup = require("fs").readFileSync(DATA_FILE, "utf-8");
-  }
-  writeFileSync(DATA_FILE, "[]", "utf-8");
+  const db = new Database(":memory:");
+  setTestDb(db);
 });
 
 afterEach(() => {
-  if (backup !== null) {
-    writeFileSync(DATA_FILE, backup, "utf-8");
-  } else if (existsSync(DATA_FILE)) {
-    unlinkSync(DATA_FILE);
-  }
+  resetDb();
 });
 
 describe("ticket-data", () => {

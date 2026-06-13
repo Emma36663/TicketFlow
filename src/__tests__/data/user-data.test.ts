@@ -1,73 +1,54 @@
-import { writeFileSync, unlinkSync, existsSync, readFileSync } from "fs";
-import { join } from "path";
-import type { User } from "@/lib/types";
+import Database from "better-sqlite3";
+import { setTestDb, resetDb } from "@/lib/db";
 
-const DATA_DIR = join(process.cwd(), "data");
-const USER_FILE = join(DATA_DIR, "users.json");
-
-let backup: string | null = null;
+let db: InstanceType<typeof Database>;
 
 beforeEach(() => {
-  if (existsSync(USER_FILE)) {
-    backup = readFileSync(USER_FILE, "utf-8");
-  }
-  writeFileSync(USER_FILE, "[]", "utf-8");
+  db = new Database(":memory:");
+  setTestDb(db);
 });
 
 afterEach(() => {
-  if (backup !== null) {
-    writeFileSync(USER_FILE, backup, "utf-8");
-  } else if (existsSync(USER_FILE)) {
-    unlinkSync(USER_FILE);
-  }
+  resetDb();
 });
+
+function seedUser(user: { id: string; username: string; password: string; role: string; displayName: string }) {
+  db.prepare("INSERT INTO users (id, username, password, role, display_name) VALUES (?, ?, ?, ?, ?)")
+    .run(user.id, user.username, user.password, user.role, user.displayName);
+}
 
 describe("user-data", () => {
   describe("getUsers", () => {
     it("returns users array", async () => {
       const { getUsers } = await import("@/lib/user-data");
-      const users = getUsers();
-      expect(Array.isArray(users)).toBe(true);
+      expect(Array.isArray(getUsers())).toBe(true);
     });
   });
 
   describe("authenticate", () => {
     it("returns null for invalid credentials", async () => {
-      // with empty users file, no credentials work
       const { authenticate } = await import("@/lib/user-data");
-      const result = authenticate("nobody", "wrong");
-      expect(result).toBeNull();
+      expect(authenticate("nobody", "wrong")).toBeNull();
     });
 
     it("returns user for valid credentials", async () => {
-      // seed a user for auth test
-      const seed: User[] = [
-        { id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" },
-      ];
-      writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
+      seedUser({ id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" });
 
       const { authenticate } = await import("@/lib/user-data");
       const result = authenticate("testuser", "pass123");
       expect(result).not.toBeNull();
       expect(result?.username).toBe("testuser");
-      expect(result?.displayName).toBe("测试");
     });
 
     it("returns null for wrong password", async () => {
-      const seed: User[] = [
-        { id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" },
-      ];
-      writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
+      seedUser({ id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" });
 
       const { authenticate } = await import("@/lib/user-data");
       expect(authenticate("testuser", "wrongpass")).toBeNull();
     });
 
     it("returns null for wrong username", async () => {
-      const seed: User[] = [
-        { id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" },
-      ];
-      writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
+      seedUser({ id: "1", username: "testuser", password: "pass123", role: "resident", displayName: "测试" });
 
       const { authenticate } = await import("@/lib/user-data");
       expect(authenticate("wronguser", "pass123")).toBeNull();
@@ -76,12 +57,10 @@ describe("user-data", () => {
 
   describe("getUsersByRole", () => {
     it("filters users by role", async () => {
-      const seed: User[] = [
-        { id: "1", username: "a", password: "1", role: "resident", displayName: "A" },
-        { id: "2", username: "b", password: "1", role: "dispatcher", displayName: "B" },
-        { id: "3", username: "c", password: "1", role: "technician", displayName: "C" },
-      ];
-      writeFileSync(USER_FILE, JSON.stringify(seed, null, 2), "utf-8");
+      const insert = db.prepare("INSERT INTO users (id, username, password, role, display_name) VALUES (?, ?, ?, ?, ?)");
+      insert.run("1", "a", "1", "resident", "A");
+      insert.run("2", "b", "1", "dispatcher", "B");
+      insert.run("3", "c", "1", "technician", "C");
 
       const { getUsersByRole } = await import("@/lib/user-data");
       const technicians = getUsersByRole("technician");

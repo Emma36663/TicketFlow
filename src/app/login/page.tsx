@@ -103,26 +103,21 @@ export default function LoginPage() {
         <div className="mt-4">
           <div className="relative mb-3">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-border" />
+              <div className="w-full border-t border-border"></div>
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-background px-2 text-muted-foreground">
-                其他登录方式
-              </span>
+              <span className="bg-card px-2 text-muted-foreground">其他方式</span>
             </div>
           </div>
-          <a
-            href="/login/dingtalk"
-            className="flex items-center justify-center gap-2 rounded-md border border-[#1677FF]/30 bg-[#1677FF] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1677FF]/90 transition-colors"
+          <button
+            onClick={() => { window.location.href = "/api/auth/dingtalk"; }}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.49 7.12l-4.49 4.49-4.49-4.49 1.06-1.06 3.43 3.43 3.43-3.43 1.06 1.06z"/>
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.5 14.5h-2.63l-1.87-4.77-1.87 4.77H7.5L9.93 9.5h3.14l1.43 7z"/>
             </svg>
-            钉钉扫码登录
-          </a>
-          <p className="mt-1 text-center text-[11px] text-muted-foreground">
-            使用手机钉钉扫描二维码登录
-          </p>
+            钉钉登录
+          </button>
         </div>
 
         <p className="mt-4 text-center text-sm text-muted-foreground">

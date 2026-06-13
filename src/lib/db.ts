@@ -55,7 +55,9 @@ function createTables(db: Database.Database): void {
       displayName TEXT NOT NULL,
       room TEXT DEFAULT '',
       phone TEXT DEFAULT '',
-      address TEXT DEFAULT ''
+      address TEXT DEFAULT '',
+      dingtalkId TEXT DEFAULT NULL,
+      dingtalkName TEXT DEFAULT NULL
     );
 
     CREATE TABLE IF NOT EXISTS tickets (

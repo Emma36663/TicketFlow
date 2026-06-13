@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     );
     response.cookies.set("tf_session", "", {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: 0,
     });

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: ticketflow
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: SESSION_SECRET
+        sync: false
+      - key: NODE_ENV
+        value: production
+    disk:
+      name: sqlite-data
+      mountPath: /app/data
+      sizeGB: 1

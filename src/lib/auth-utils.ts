@@ -49,19 +49,21 @@ export function setSessionCookie(
   response: NextResponse,
   token: string
 ): void {
+  const isProduction = process.env.NODE_ENV === "production";
   response.cookies.set("tf_session", token, {
     httpOnly: true,
-    secure: true,
+    secure: isProduction,
     path: "/",
     maxAge: 60 * 60 * 24, // 1 day
-    sameSite: "strict",
+    sameSite: isProduction ? "strict" : "lax",
   });
 }
 
 export function clearSessionCookie(response: NextResponse): void {
+  const isProduction = process.env.NODE_ENV === "production";
   response.cookies.set("tf_session", "", {
     httpOnly: true,
-    secure: true,
+    secure: isProduction,
     path: "/",
     maxAge: 0,
   });

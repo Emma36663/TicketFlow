@@ -32,6 +32,6 @@ COPY --from=builder /app/public ./public
 
 RUN mkdir -p /app/data
 
-EXPOSE 3000
-
+# PORT is auto-injected by the hosting platform (Railway, Render, etc.)
+# Persistent disk / data volume should be mounted at /app/data
 CMD ["node", "server.js"]
